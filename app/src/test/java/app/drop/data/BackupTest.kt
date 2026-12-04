@@ -208,6 +208,48 @@ class BackupTest {
         assertEquals(listOf("Bitiş"), target.metaDao().allProperties().map { it.name })
     }
 
+    /** A backup written by the original 0.10.0 code itself, so a library moves over from the old app intact. */
+    @Test
+    fun aBackupMadeBy0100RestoresEverything() = runBlocking {
+        val json = javaClass.classLoader!!.getResource("backup-0.10.0.json")!!.readText()
+        val result = restore(target, json)
+        assertEquals(ImportResult(added = 4, skipped = 0, spaces = 5), result)
+
+        val notes = target.noteDao().allNotes().associateBy { it.uuid }
+        val trip = notes.getValue("11111111-1111-4111-8111-111111111111")
+        val market = notes.getValue("22222222-2222-4222-8222-222222222222")
+        val task = notes.getValue("33333333-3333-4333-8333-333333333333")
+        assertEquals("Trip plan", trip.title)
+        assertTrue(trip.pinned)
+        assertEquals(NoteFormat.MARKDOWN, trip.format)
+        assertEquals(1_700_000_000_000L, trip.createdAt)
+        assertEquals(1_700_000_500_000L, trip.updatedAt)
+        assertEquals("Bread\nÇay, şeker, üzüm", market.body)
+        assertTrue(task.isTask)
+        assertEquals(1_700_005_000_000L, task.completedAt)
+        assertEquals("https://example.com/a", notes.getValue("44444444-4444-4444-8444-444444444444").url)
+
+        assertEquals("Summer", target.projectDao().all().single().name)
+        assertEquals(2, target.projectDao().allItems().size)
+        val link = target.linkDao().all().single()
+        assertEquals(trip.id, link.sourceId)
+        assertEquals(market.id, link.targetId)
+        assertEquals("Booked the ferry", target.dailyDao().get("2023-11-14")!!.text)
+        val cards = target.canvasDao().allCards().associateBy { it.noteId }
+        assertEquals(10.5f, cards.getValue(trip.id).x)
+        assertEquals(-20f, cards.getValue(trip.id).y)
+        assertEquals(2, cards.getValue(trip.id).color)
+        assertEquals(1, cards.getValue(market.id).shape)
+        assertEquals(1, target.canvasDao().allEdges().size)
+        assertEquals("Shopping", target.metaDao().allAliases().single().alias)
+        assertEquals(setOf("1200", "true"), target.metaDao().allProperties().map { it.value }.toSet())
+        assertEquals("Meeting", target.templateDao().all().single().name)
+        assertEquals("Open tasks", target.collectionDao().all().single().name)
+
+        // Restoring the same file again changes nothing.
+        assertEquals(ImportResult(added = 0, skipped = 4, spaces = 0), restore(target, json))
+    }
+
     private fun assertRefused(json: String, expected: Class<out BackupError>) {
         if (runBlocking { target.noteDao().allNotes().isEmpty() }) fill(target)
         val before = runBlocking { target.noteDao().allNotes() }

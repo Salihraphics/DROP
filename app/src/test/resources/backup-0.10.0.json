@@ -1,0 +1,153 @@
+{
+  "format": "drop-backup",
+  "version": 3,
+  "exportedAt": 1700010000000,
+  "app": {
+    "name": "DROP",
+    "version": "0.10.0"
+  },
+  "items": [
+    {
+      "uuid": "11111111-1111-4111-8111-111111111111",
+      "title": "Trip plan",
+      "body": "# Day 1\nFerry at **9**, then [[Market list]]",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000500000,
+      "pinned": true,
+      "task": false,
+      "completedAt": null,
+      "format": 1
+    },
+    {
+      "uuid": "22222222-2222-4222-8222-222222222222",
+      "title": "Market list",
+      "body": "Bread\nÇay, şeker, üzüm",
+      "createdAt": 1700001000000,
+      "updatedAt": 1700002000000,
+      "pinned": false,
+      "task": false,
+      "completedAt": null,
+      "format": 0
+    },
+    {
+      "uuid": "33333333-3333-4333-8333-333333333333",
+      "title": "Call the plumber",
+      "body": "Ask about the boiler",
+      "createdAt": 1700003000000,
+      "updatedAt": 1700004000000,
+      "pinned": false,
+      "task": true,
+      "completedAt": 1700005000000,
+      "format": 0
+    },
+    {
+      "uuid": "44444444-4444-4444-8444-444444444444",
+      "title": "",
+      "body": "Read later https:\/\/example.com\/a",
+      "createdAt": 1700006000000,
+      "updatedAt": 1700006000000,
+      "pinned": false,
+      "task": false,
+      "completedAt": null,
+      "format": 0
+    }
+  ],
+  "projects": [
+    {
+      "uuid": "55555555-5555-4555-8555-555555555555",
+      "name": "Summer",
+      "description": "Holiday planning",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700009000000,
+      "items": [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "source": "11111111-1111-4111-8111-111111111111",
+      "label": "Market list",
+      "target": "22222222-2222-4222-8222-222222222222"
+    }
+  ],
+  "dailyEntries": [
+    {
+      "date": "2023-11-14",
+      "text": "Booked the ferry",
+      "updatedAt": 1700000000000
+    }
+  ],
+  "canvases": [
+    {
+      "uuid": "66666666-6666-4666-8666-666666666666",
+      "name": "Ideas",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000100000,
+      "cards": [
+        {
+          "note": "11111111-1111-4111-8111-111111111111",
+          "x": 10.5,
+          "y": -20,
+          "shape": 0,
+          "color": 2
+        },
+        {
+          "note": "22222222-2222-4222-8222-222222222222",
+          "x": 300,
+          "y": 40,
+          "shape": 1,
+          "color": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "11111111-1111-4111-8111-111111111111",
+          "to": "22222222-2222-4222-8222-222222222222"
+        }
+      ]
+    }
+  ],
+  "aliases": [
+    {
+      "note": "22222222-2222-4222-8222-222222222222",
+      "alias": "Shopping"
+    }
+  ],
+  "properties": [
+    {
+      "note": "11111111-1111-4111-8111-111111111111",
+      "name": "Budget",
+      "type": "number",
+      "value": "1200"
+    },
+    {
+      "note": "11111111-1111-4111-8111-111111111111",
+      "name": "Booked",
+      "type": "boolean",
+      "value": "true"
+    }
+  ],
+  "templates": [
+    {
+      "uuid": "77777777-7777-4777-8777-777777777777",
+      "name": "Meeting",
+      "title": "Meeting",
+      "body": "## Agenda\n- ",
+      "format": 1,
+      "task": false,
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000
+    }
+  ],
+  "collections": [
+    {
+      "uuid": "88888888-8888-4888-8888-888888888888",
+      "name": "Open tasks",
+      "rules": "{\"v\":1,\"match\":\"all\",\"rules\":[{\"field\":\"kind\",\"op\":\"is\",\"value\":\"task\"}]}",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000
+    }
+  ]
+}
