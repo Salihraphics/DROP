@@ -71,6 +71,7 @@ import app.drop.palette.CommandId
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.PinIcons
 import app.drop.ui.palette.CommandPalette
+import app.drop.ui.portability.rememberArchiveExport
 import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
@@ -78,6 +79,7 @@ import app.drop.ui.theme.accentTextButtonColors
 import app.drop.ui.theme.destructiveTextButtonColors
 import app.drop.ui.theme.dropTextFieldColors
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +111,14 @@ fun NoteListScreen(
     var bulkProject by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Which notes the open file picker is exporting; kept if Android recreates the screen meanwhile.
+    var exportIds by rememberSaveable { mutableStateOf(longArrayOf()) }
+    val exportApp = LocalContext.current.applicationContext as DropApplication
+    val bulkExport = rememberArchiveExport(
+        title = { null },
+        notes = { exportIds.toList().mapNotNull { exportApp.database.noteDao().getById(it) } },
+        message = { text -> scope.launch { snackbar.showSnackbar(text) } },
+    )
     val context = LocalContext.current
     val formatter = rememberTimestampFormatter()
 
@@ -145,7 +155,10 @@ fun NoteListScreen(
                     onPin = vm::setPinnedSelected,
                     onProject = { bulkProject = true },
                     onProperty = null,
-                    onExport = null,
+                    onExport = {
+                        exportIds = selection.toLongArray()
+                        bulkExport("drop-selection-${LocalDate.now()}.zip")
+                    },
                     onTrash = { confirmTrash = true },
                 )
             } else if (searching) {

@@ -81,6 +81,7 @@ import java.time.LocalDate
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit = {},
+    onOpenPortability: () -> Unit = {},
     vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val c = DropTheme.colors
     val app = LocalContext.current.applicationContext as DropApplication
@@ -264,6 +265,9 @@ fun SettingsScreen(
                     }
                 }
                 Text(stringResource(R.string.backup_import_explainer), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                TextButton(onClick = onOpenPortability, colors = accentTextButtonColors(), modifier = Modifier.testTag("open-portability")) {
+                    Text(stringResource(R.string.settings_open_portability))
+                }
             }
 
             Section(stringResource(R.string.settings_history)) {

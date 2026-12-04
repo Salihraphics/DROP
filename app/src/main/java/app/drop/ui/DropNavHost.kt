@@ -51,6 +51,8 @@ import app.drop.ui.notes.NoteEditorViewModel
 import app.drop.ui.notes.NoteListScreen
 import app.drop.ui.paper.PaperScreen
 import app.drop.ui.paper.PaperViewModel
+import app.drop.ui.portability.PORTABILITY_TAG
+import app.drop.ui.portability.PortabilityScreen
 import app.drop.ui.settings.SettingsScreen
 import app.drop.ui.spaces.CanvasListScreen
 import app.drop.ui.spaces.CanvasScreen
@@ -97,7 +99,7 @@ private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, Comma
 private val AVAILABLE_COMMANDS = AVAILABLE_SPACES + setOf(
     CommandId.NewNote, CommandId.NewTask, CommandId.Search, CommandId.ShowAll, CommandId.ShowTasks,
     CommandId.ShowLinks, CommandId.ShowPinned, CommandId.Trash, CommandId.Settings, CommandId.NewFromTemplate,
-    CommandId.Vault, CommandId.PaperCapture, CommandId.VoiceDump,
+    CommandId.Vault, CommandId.PaperCapture, CommandId.VoiceDump, CommandId.Portability,
 )
 
 /** Opens the Library, optionally with a filter or with search open, as 0.10.0 did. */
@@ -126,6 +128,7 @@ private fun NavHostController.runCommand(id: CommandId) {
         CommandId.Vault -> navigate(ROUTE_VAULT)
         CommandId.PaperCapture -> navigate("paper")
         CommandId.VoiceDump -> navigate("voice")
+        CommandId.Portability -> navigate(PORTABILITY_TAG)
         else -> Unit
     }
 }
@@ -241,7 +244,14 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                     })
                 }
                 composable(ROUTE_TRASH) { TrashScreen(onBack = { nav.popBackStack() }) }
-                composable(ROUTE_SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onOpenVault = { nav.navigate(ROUTE_VAULT) }) }
+                composable(ROUTE_SETTINGS) {
+                    SettingsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenVault = { nav.navigate(ROUTE_VAULT) },
+                        onOpenPortability = { nav.navigate(PORTABILITY_TAG) },
+                    )
+                }
+                composable(PORTABILITY_TAG) { PortabilityScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(
                     ROUTE_PAPER,
                     arguments = listOf(

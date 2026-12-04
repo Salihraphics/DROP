@@ -15,6 +15,7 @@ import app.drop.data.AppSettings
 import app.drop.data.BackupError
 import app.drop.data.BackupManager
 import app.drop.data.ThemeMode
+import app.drop.portability.DocumentWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,7 @@ class SettingsViewModel(
     private val backups: BackupManager,
     private val resolver: ContentResolver,
     val appVersion: String,
+    private val documents: DocumentWriter = DocumentWriter(resolver),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     var busy by mutableStateOf(false)
@@ -49,21 +51,14 @@ class SettingsViewModel(
 
     /**
      * Writes a backup to the file the person chose. Success is reported only after the file was
-     * written, flushed and closed; anything else is reported as a failure.
+     * written, flushed and closed; a failed backup leaves no empty file behind (see [DocumentWriter]).
      */
     fun export(uri: Uri) = runBusy {
         val now = clock()
-        val message = try {
-            val count = withContext(Dispatchers.IO) {
-                // "wt" truncates: an older, longer file in the same place never leaves stale data behind.
-                (resolver.openOutputStream(uri, "wt") ?: throw IOException("No output stream")).use { backups.export(it, now, appVersion) }
-            }
-            settings.recordBackup(now)
-            BackupMessage.Exported(count)
-        } catch (e: Exception) {
-            BackupMessage.ExportFailed
-        }
-        _messages.send(message)
+        var count = 0
+        val ok = documents.write(uri) { count = backups.export(it, now, appVersion) }
+        if (ok) settings.recordBackup(now)
+        _messages.send(if (ok) BackupMessage.Exported(count) else BackupMessage.ExportFailed)
     }
 
     fun import(uri: Uri) = runBusy {
@@ -96,7 +91,7 @@ class SettingsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as DropApplication
-                SettingsViewModel(app.settings, app.backups, app.contentResolver, app.versionName)
+                SettingsViewModel(app.settings, app.backups, app.contentResolver, app.versionName, app.documents)
             }
         }
     }

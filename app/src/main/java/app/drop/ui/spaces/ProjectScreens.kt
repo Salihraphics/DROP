@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,8 +70,11 @@ import app.drop.data.Project
 import app.drop.data.ProjectDao
 import app.drop.data.ProjectItem
 import app.drop.data.ProjectSummary
+import app.drop.portability.NoteExport
 import app.drop.ui.notes.NoteCard
 import app.drop.ui.notes.rememberTimestampFormatter
+import app.drop.ui.portability.rememberArchiveExport
+import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
 import app.drop.ui.theme.destructiveTextButtonColors
@@ -262,9 +267,17 @@ fun ProjectScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val exportArchive = rememberArchiveExport(
+        title = { project?.name },
+        notes = { viewModel.items.value.orEmpty() },
+        message = { text -> scope.launch { snackbar.showSnackbar(text) } },
+    )
 
     Scaffold(
         modifier = Modifier.testTag("project"),
+        snackbarHost = { DropSnackbarHost(snackbar) },
         topBar = {
             SpacesTopBar(project?.name.orEmpty(), onBack) {
                 Box {
@@ -276,12 +289,16 @@ fun ProjectScreen(
                             menu = false
                             editing = true
                         })
-                        if (onExport != null) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.project_export), color = c.textPrimary) }, onClick = {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.project_export), color = c.textPrimary) },
+                            onClick = {
                                 menu = false
-                                project?.let { onExport(it, items.orEmpty()) }
-                            })
-                        }
+                                project?.let { p ->
+                                    if (onExport != null) onExport(p, items.orEmpty()) else exportArchive(NoteExport.fileName(p.name, "zip", HashSet(), "Project"))
+                                }
+                            },
+                            modifier = Modifier.testTag("project-export"),
+                        )
                         DropdownMenuItem(text = { Text(stringResource(R.string.projects_delete), color = c.error) }, onClick = {
                             menu = false
                             deleting = true

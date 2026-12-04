@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.data.Note
 import app.drop.data.Project
 import app.drop.data.ProjectItem
 import app.drop.ui.attach.AttachmentList
@@ -65,6 +66,8 @@ import app.drop.ui.history.HistoryScreen
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.FormatIcons
 import app.drop.ui.icons.PinIcons
+import app.drop.ui.portability.ExportNoteDialog
+import app.drop.ui.portability.rememberNoteExporter
 import app.drop.ui.richtext.FormattingToolbar
 import app.drop.ui.richtext.LinkBar
 import app.drop.ui.richtext.LinkDialog
@@ -108,6 +111,11 @@ fun NoteEditorScreen(
     val scope = rememberCoroutineScope()
     val noApp = stringResource(R.string.link_no_app)
     val formatter = rememberTimestampFormatter()
+    val editorApp = LocalContext.current.applicationContext as DropApplication
+    var exporting by remember { mutableStateOf<Note?>(null) }
+    val exportDone = stringResource(R.string.export_done)
+    val exportFailed = stringResource(R.string.export_failed)
+    val exporter = rememberNoteExporter { ok -> scope.launch { snackbar.showSnackbar(if (ok) exportDone else exportFailed) } }
 
     Scaffold(
         modifier = Modifier.testTag("editor"),
@@ -171,6 +179,15 @@ fun NoteEditorScreen(
                         }
                         if (noteId != null) {
                             Item(stringResource(R.string.history_title), FormatIcons.History, "note-history") { historyOpen = true }
+                        }
+                        if (noteId != null) {
+                            Item(stringResource(R.string.export_note_menu), FormatIcons.Export, "export-note-menu") {
+                                // What is exported is what was saved, typed words included.
+                                scope.launch {
+                                    vm.save()
+                                    exporting = withContext(Dispatchers.IO) { editorApp.database.noteDao().getById(noteId) }
+                                }
+                            }
                         }
                         if (onSaveAsTemplate != null && noteId != null) {
                             Item(stringResource(R.string.save_as_template), FormatIcons.Template, "save-as-template") {
@@ -242,6 +259,7 @@ fun NoteEditorScreen(
     if (linkDialog) LinkDialog(vm.editor, onDismiss = { linkDialog = false })
     val noteId = vm.noteId
     if (projectsOpen && noteId != null) NoteProjectsDialog(noteId, onDismiss = { projectsOpen = false })
+    exporting?.let { ExportNoteDialog(it, exporter, onDismiss = { exporting = null }) }
     if (historyOpen && noteId != null) {
         val app = LocalContext.current.applicationContext as DropApplication
         HistoryScreen(

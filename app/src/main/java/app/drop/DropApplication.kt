@@ -18,6 +18,8 @@ import app.drop.links.LinkResolver
 import app.drop.ocr.AndroidPageRenderer
 import app.drop.ocr.OcrQueue
 import app.drop.ocr.TesseractOcrEngine
+import app.drop.portability.DocumentWriter
+import app.drop.portability.Portability
 import app.drop.resurface.AndroidAlarmScheduler
 import app.drop.resurface.AndroidResurfaceNotifier
 import app.drop.resurface.Resurfacer
@@ -49,6 +51,8 @@ class DropApplication : Application() {
     val echoMemory: EchoMemory by lazy { EchoMemory(this) }
     val templates: TemplateStore by lazy { TemplateStore(database) }
     val history: NoteHistory by lazy { NoteHistory(database) }
+    val portability: Portability by lazy { Portability(database, attachments.store) }
+    val documents: DocumentWriter by lazy { DocumentWriter(contentResolver) }
     val bulk: BulkActions by lazy { BulkActions(database, onTrashed = { resurfacer.onTrashed(it) }) }
     val ocr: OcrQueue by lazy {
         OcrQueue(database.attachmentDao(), attachments.store, { TesseractOcrEngine(this) }, AndroidPageRenderer(), appScope)
