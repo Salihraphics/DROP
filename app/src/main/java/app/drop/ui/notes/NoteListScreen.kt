@@ -72,6 +72,7 @@ import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.PinIcons
 import app.drop.ui.palette.CommandPalette
 import app.drop.ui.portability.rememberArchiveExport
+import app.drop.ui.resurface.DueBanner
 import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
@@ -96,6 +97,9 @@ fun NoteListScreen(
     onFilterConsumed: () -> Unit = {},
     startSearch: Boolean = false,
     onSearchConsumed: () -> Unit = {},
+    /** How many resurfaced notes wait; a banner leads to [onOpenResurface]. */
+    dueReminders: Int = 0,
+    onOpenResurface: () -> Unit = {},
     vm: NoteListViewModel = viewModel(factory = NoteListViewModel.Factory),
 ) {
     val c = DropTheme.colors
@@ -238,6 +242,9 @@ fun NoteListScreen(
                         modifier = Modifier.testTag("filter-${f.name}"),
                     )
                 }
+            }
+            if (dueReminders > 0 && !searching) {
+                DueBanner(dueReminders, onOpenResurface, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             val s = state ?: return@Column
             if (s.isEmpty) {

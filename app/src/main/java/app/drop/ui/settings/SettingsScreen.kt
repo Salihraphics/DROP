@@ -72,6 +72,7 @@ import app.drop.R
 import app.drop.data.BackupError
 import app.drop.data.NoteFont
 import app.drop.data.ThemeMode
+import app.drop.ui.icons.ActionIcons
 import app.drop.ui.notes.rememberTimestampFormatter
 import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
@@ -88,6 +89,7 @@ import java.time.format.TextStyle
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit = {},
+    onOpenResurface: () -> Unit = {},
     onOpenPortability: () -> Unit = {},
     vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val c = DropTheme.colors
@@ -186,6 +188,21 @@ fun SettingsScreen(
                     Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.vault_open))
+                }
+            }
+
+            Section(stringResource(R.string.settings_resurface)) {
+                Text(stringResource(R.string.settings_resurface_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onOpenResurface,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
+                    border = BorderStroke(1.dp, c.border),
+                    modifier = Modifier.testTag("open-resurface"),
+                ) {
+                    Icon(ActionIcons.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.settings_resurface_open))
                 }
             }
 

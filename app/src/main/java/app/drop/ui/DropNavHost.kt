@@ -60,6 +60,8 @@ import app.drop.ui.paper.PaperScreen
 import app.drop.ui.paper.PaperViewModel
 import app.drop.ui.portability.PORTABILITY_TAG
 import app.drop.ui.portability.PortabilityScreen
+import app.drop.ui.resurface.RESURFACE_TAG
+import app.drop.ui.resurface.ResurfaceScreen
 import app.drop.ui.review.REVIEW_TAG
 import app.drop.ui.review.ReviewScreen
 import app.drop.ui.settings.SettingsScreen
@@ -109,6 +111,7 @@ private val AVAILABLE_COMMANDS = AVAILABLE_SPACES + setOf(
     CommandId.NewNote, CommandId.NewTask, CommandId.Search, CommandId.ShowAll, CommandId.ShowTasks,
     CommandId.ShowLinks, CommandId.ShowPinned, CommandId.Trash, CommandId.Settings, CommandId.NewFromTemplate,
     CommandId.Vault, CommandId.PaperCapture, CommandId.VoiceDump, CommandId.Portability, CommandId.Review,
+    CommandId.Resurface,
 )
 
 /** Opens the Library, optionally with a filter or with search open, as 0.10.0 did. */
@@ -141,6 +144,7 @@ private fun NavHostController.runCommand(id: CommandId) {
         CommandId.Review -> navigate(REVIEW_TAG)
         CommandId.Collections -> navigate(COLLECTIONS_TAG)
         CommandId.Health -> navigate(HEALTH_TAG)
+        CommandId.Resurface -> navigate(RESURFACE_TAG)
         else -> Unit
     }
 }
@@ -209,6 +213,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                                 command = { nav.runCommand(it) },
                                 spaces = AVAILABLE_SPACES,
                                 commands = AVAILABLE_COMMANDS,
+                                openResurface = { nav.navigate(RESURFACE_TAG) },
                             ),
                         )
                     }
@@ -217,6 +222,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                     val handle = notesEntry.savedStateHandle
                     val pendingFilter by handle.getStateFlow<HomeFilter?>(KEY_PENDING_FILTER, null).collectAsStateWithLifecycle()
                     val pendingSearch by handle.getStateFlow(KEY_PENDING_SEARCH, false).collectAsStateWithLifecycle()
+                    val dueReminders by remember { app.database.reminderDao().observeDueCount() }.collectAsStateWithLifecycle(initialValue = 0)
                     NoteListScreen(
                         onOpen = { nav.openEditor(it) },
                         onNew = { task -> nav.openEditor(NoteEditorViewModel.NEW_NOTE_ID, task) },
@@ -229,6 +235,8 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                         onFilterConsumed = { handle[KEY_PENDING_FILTER] = null },
                         startSearch = pendingSearch,
                         onSearchConsumed = { handle[KEY_PENDING_SEARCH] = false },
+                        dueReminders = dueReminders,
+                        onOpenResurface = { nav.navigate(RESURFACE_TAG) },
                     )
                 }
                 composable(
@@ -260,6 +268,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                     SettingsScreen(
                         onBack = { nav.popBackStack() },
                         onOpenVault = { nav.navigate(ROUTE_VAULT) },
+                        onOpenResurface = { nav.navigate(RESURFACE_TAG) },
                         onOpenPortability = { nav.navigate(PORTABILITY_TAG) },
                     )
                 }
@@ -337,6 +346,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                 composable(ROUTE_CANVAS, arguments = listOf(navArgument(CanvasViewModel.ARG_ID) { type = NavType.LongType })) {
                     CanvasScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) })
                 }
+                composable(RESURFACE_TAG) { ResurfaceScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(HEALTH_TAG) { HealthScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(COLLECTIONS_TAG) {
                     CollectionsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate("collection/$it") }, onNew = { nav.navigate("collection-edit/-1") })

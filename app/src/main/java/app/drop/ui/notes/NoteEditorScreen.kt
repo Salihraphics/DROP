@@ -1,6 +1,11 @@
 package app.drop.ui.notes
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +67,7 @@ import app.drop.data.Note
 import app.drop.data.Project
 import app.drop.data.ProjectItem
 import app.drop.links.WikiLinks
+import app.drop.resurface.ResurfaceTime
 import app.drop.ui.attach.AttachmentList
 import app.drop.ui.budget.NoteTotalsPanel
 import app.drop.ui.echo.RelatedNotesSection
@@ -70,6 +77,9 @@ import app.drop.ui.icons.FormatIcons
 import app.drop.ui.icons.PinIcons
 import app.drop.ui.portability.ExportNoteDialog
 import app.drop.ui.portability.rememberNoteExporter
+import app.drop.ui.resurface.ResurfaceChip
+import app.drop.ui.resurface.ResurfaceDialog
+import app.drop.ui.resurface.formatResurfaceTime
 import app.drop.ui.richtext.FormattingToolbar
 import app.drop.ui.richtext.LinkBar
 import app.drop.ui.richtext.LinkDialog
@@ -83,8 +93,10 @@ import app.drop.ui.theme.accentTextButtonColors
 import app.drop.ui.theme.destructiveTextButtonColors
 import app.drop.ui.theme.noteTextStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 
 /**
  * Edits a note, task or link. Nothing needs saving by hand: the note is saved as the person
@@ -112,6 +124,7 @@ fun NoteEditorScreen(
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var metaOpen by rememberSaveable { mutableStateOf(false) }
     var linkPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var resurfaceOpen by rememberSaveable { mutableStateOf(false) }
     val restoredMessage = stringResource(R.string.history_restored)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -122,6 +135,15 @@ fun NoteEditorScreen(
     val exportDone = stringResource(R.string.export_done)
     val exportFailed = stringResource(R.string.export_failed)
     val exporter = rememberNoteExporter { ok -> scope.launch { snackbar.showSnackbar(if (ok) exportDone else exportFailed) } }
+    val context = LocalContext.current
+    val reminderId = vm.noteId
+    val reminder by remember(reminderId) { reminderId?.let { editorApp.database.reminderDao().observe(it) } ?: flowOf(null) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val deniedMessage = stringResource(R.string.resurface_notifications_denied)
+    val removedMessage = stringResource(R.string.resurface_removed)
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) scope.launch { snackbar.showSnackbar(deniedMessage) }
+    }
 
     Scaffold(
         modifier = Modifier.testTag("editor"),
@@ -171,6 +193,9 @@ fun NoteEditorScreen(
                         val noteId = vm.noteId
                         Item(stringResource(if (vm.isTask) R.string.convert_to_note else R.string.convert_to_task), Icons.Filled.CheckCircle, "convert") {
                             vm.onTaskChange(!vm.isTask)
+                        }
+                        if (noteId != null) {
+                            Item(stringResource(R.string.resurface_action), ActionIcons.Schedule, "note-resurface") { resurfaceOpen = true }
                         }
                         if (onAddScan != null && noteId != null) {
                             Item(stringResource(R.string.attachment_add), ActionIcons.Attach, "add-scan") {
@@ -255,6 +280,11 @@ fun NoteEditorScreen(
                 )
             }
             vm.noteId?.let { id -> MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true }) }
+            // Only a time still to come is shown; a reminder that already fired waits in Resurface.
+            reminder?.takeIf { it.firedAt == null }?.let { ResurfaceTime.parse(it.localTime) }?.let { at ->
+                Spacer(Modifier.padding(top = 12.dp))
+                ResurfaceChip(at, onClick = { resurfaceOpen = true })
+            }
             Spacer(Modifier.padding(top = 12.dp))
             RichTextField(
                 model = vm.editor,
@@ -294,6 +324,29 @@ fun NoteEditorScreen(
                 }
             },
             onDismiss = { linkPickerOpen = false },
+        )
+    }
+    if (resurfaceOpen && noteId != null) {
+        ResurfaceDialog(
+            now = { LocalDateTime.now() },
+            onSchedule = { at ->
+                resurfaceOpen = false
+                editorApp.appScope.launch { editorApp.resurfacer.schedule(noteId, at) }
+                scope.launch { snackbar.showSnackbar(context.getString(R.string.resurface_scheduled, formatResurfaceTime(context, at))) }
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            onRemove = reminder?.let {
+                {
+                    resurfaceOpen = false
+                    editorApp.appScope.launch { editorApp.resurfacer.cancel(noteId) }
+                    scope.launch { snackbar.showSnackbar(removedMessage) }
+                }
+            },
+            onDismiss = { resurfaceOpen = false },
         )
     }
     if (metaOpen && noteId != null) MetadataSheet(editorApp.metadata, noteId, vm.title, onDismiss = { metaOpen = false })

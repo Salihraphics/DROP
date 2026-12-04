@@ -77,6 +77,7 @@ import app.drop.experience.DashboardSection
 import app.drop.experience.captureOrder
 import app.drop.experience.dashboardSections
 import app.drop.palette.CommandId
+import app.drop.resurface.ResurfaceTime
 import app.drop.review.WeeklyReview
 import app.drop.richtext.DropMarkdown
 import app.drop.ui.echo.EchoCard
@@ -88,6 +89,8 @@ import app.drop.ui.notes.NoteCard
 import app.drop.ui.notes.cardTitle
 import app.drop.ui.notes.rememberTimestampFormatter
 import app.drop.ui.palette.CommandPalette
+import app.drop.ui.resurface.DueBanner
+import app.drop.ui.resurface.formatResurfaceTime
 import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
@@ -113,6 +116,7 @@ data class DashboardActions(
     val command: (CommandId) -> Unit = {},
     val spaces: Set<CommandId> = emptySet(),
     val commands: Set<CommandId> = emptySet(),
+    val openResurface: () -> Unit = {},
 )
 
 @Composable
@@ -208,6 +212,9 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
                     }
                 }
             }
+            if (s.dueReminders > 0) {
+                item(key = "due") { DueBanner(s.dueReminders, actions.openResurface) }
+            }
             if (s.isFirstUse) {
                 item {
                     Section(stringResource(R.string.dashboard_first_action)) {
@@ -264,12 +271,14 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
                     }
                 }
             }
-            s.nextReminder?.let { next ->
-                item {
-                    Section(stringResource(R.string.dashboard_next_resurface)) {
+            val next = s.nextReminder
+            if (s.dueReminders == 0 && next != null) {
+                item(key = "next") {
+                    Section(stringResource(R.string.dashboard_next_resurface), action = stringResource(R.string.resurface_view) to actions.openResurface) {
                         val title = next.title.ifBlank { DropMarkdown.previewOf(next.body, next.format).lineSequence().firstOrNull().orEmpty() }
                         Text(title.ifBlank { stringResource(R.string.note_empty) }, color = c.textPrimary, modifier = Modifier.clickable { actions.openNote(next.noteId) })
-                        Text(next.localTime.replace('T', ' '), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                        val at = ResurfaceTime.parse(next.localTime)
+                        Text(at?.let { formatResurfaceTime(context, it) }.orEmpty(), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

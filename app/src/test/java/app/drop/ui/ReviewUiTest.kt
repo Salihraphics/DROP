@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +79,8 @@ class ReviewUiTest {
         rule.onNodeWithTag("review-list").performScrollToNode(hasTestTag("review-project-$loose"))
         rule.onNodeWithTag("review-project-$loose").performClick()
         settle()
+        // Under a loaded machine the project dialog can take a moment to appear.
+        waitFor { rule.onAllNodesWithText("Birthday").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Birthday").performClick()
         settle()
         waitFor { runBlocking { app.database.projectDao().allItems() }.any { it.noteId == loose } }
