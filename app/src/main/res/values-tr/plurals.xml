@@ -188,4 +188,8 @@
         <item quantity="one">%1$d Kasa notunun şifresi çözülemedi. Değiştirilmeden saklandı.</item>
         <item quantity="other">%1$d Kasa notunun şifresi çözülemedi. Değiştirilmeden saklandılar.</item>
     </plurals>
+    <plurals name="auto_backup_keep_n">
+        <item quantity="one">%d yedek</item>
+        <item quantity="other">%d yedek</item>
+    </plurals>
 </resources>

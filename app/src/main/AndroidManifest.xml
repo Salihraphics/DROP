@@ -53,6 +53,12 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+        <!-- Automatic backups into a folder the person chose. -->
+        <service
+            android:name=".backup.AutoBackupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Share to DROP: text and links from other apps. -->
         <activity
             android:name=".share.ShareActivity"

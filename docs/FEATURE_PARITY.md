@@ -56,6 +56,14 @@ Nothing here has been tested on a real phone yet.
 | Widgets (quick capture, recent, tasks) | Done | Quick capture (note, task), recent notes (date and link host, rows fit the widget's height and text size) and open tasks (count in the title, tick to complete without opening DROP). Follow DROP's light or dark theme, redraw shortly after notes change and when the theme changes. The quick capture window saves a note or a task (first line as the title), shows a link it found, and never saves twice on a retry. Tests: `WidgetsTest`, `QuickCaptureUiTest`. Not tested on a phone yet: placing widgets on a real launcher |
 | Attachment screens (list, viewer, audio player) | Done | List in the editor, attachment screen with preview, PDF pages, open in another app, delete, and the text section (copy, add to note, correct and save, read again with a warning when corrected). Voice notes play in the audio player (pauses when DROP leaves the screen) |
 
+## New in 0.11 (not in 0.10.0)
+
+Added at the owner's request after the parity work above. None of these replace an original feature.
+
+| Feature | Status | Notes |
+|---|---|---|
+| Automatic backup | Done | Settings → Backup → Automatic backup. Asks for a folder with the system folder chooser and keeps permission for it; every day or every week (a scheduled job checks every 6 hours, and DROP checks when opened) it writes the same JSON backup as Export backup, named `drop-auto-<date>-<time>.json`, then removes DROP's own automatic backups beyond the newest 3, 7 or 30. Files with any other name are never touched, and a failed run removes nothing. Back up now, change folder, and a plain message when the folder can't be reached or written. Attachments aren't included, as with Export backup. Tests: `AutoBackupTest` (schedule, restore, pruning, failures), `AutoBackupUiTest`. Not tested on a phone yet: real folders and the job after a reboot |
+
 ## Release gates for 1.0.0
 
 - [ ] Every feature above is Done, with regression tests.

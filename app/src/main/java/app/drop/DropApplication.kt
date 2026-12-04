@@ -8,6 +8,9 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import app.drop.attach.AttachmentRepository
 import app.drop.attach.AttachmentStore
+import app.drop.backup.AutoBackup
+import app.drop.backup.AutoBackupSchedule
+import app.drop.backup.TreeFolder
 import app.drop.data.AppSettings
 import app.drop.data.BackupManager
 import app.drop.data.DropDatabase
@@ -53,6 +56,9 @@ class DropApplication : Application() {
     val history: NoteHistory by lazy { NoteHistory(database) }
     val portability: Portability by lazy { Portability(database, attachments.store) }
     val documents: DocumentWriter by lazy { DocumentWriter(contentResolver) }
+    val autoBackup: AutoBackup by lazy {
+        AutoBackup(settings, backups, documents, { TreeFolder.open(this, it) }, { versionName })
+    }
     val bulk: BulkActions by lazy { BulkActions(database, onTrashed = { resurfacer.onTrashed(it) }) }
     val ocr: OcrQueue by lazy {
         OcrQueue(database.attachmentDao(), attachments.store, { TesseractOcrEngine(this) }, AndroidPageRenderer(), appScope)
@@ -86,6 +92,10 @@ class DropApplication : Application() {
         started = true
         appScope.launch { runCatching { attachments.sweep() } }
         appScope.launch { runCatching { resurfacer.sync() } }
+        appScope.launch {
+            AutoBackupSchedule.sync(this@DropApplication, settings.autoBackupState.enabled)
+            runCatching { autoBackup.runIfDue() }
+        }
         ocr.resume()
     }
 

@@ -969,4 +969,16 @@
     <string name="widget_tasks_label">Görevler</string>
     <string name="widget_tasks_title_count">Görevler · %1$d</string>
     <string name="widget_view_all_tasks">Tüm görevleri göster</string>
+    <string name="auto_backup">Otomatik yedek</string>
+    <string name="auto_backup_body">DROP, seçtiğin klasöre her gün ya da her hafta bir yedek kaydeder ve yalnızca en yeni birkaçını tutar. Bir yedeği geri yüklemek için yukarıdaki İçe aktar’ı kullan.</string>
+    <string name="auto_backup_folder">Klasör: %1$s</string>
+    <string name="auto_backup_daily">Her gün</string>
+    <string name="auto_backup_weekly">Her hafta</string>
+    <string name="auto_backup_keep">Eski otomatik yedekler silinir. Saklanacak:</string>
+    <string name="auto_backup_last">Son otomatik yedek: %1$s</string>
+    <string name="auto_backup_now">Şimdi yedekle</string>
+    <string name="auto_backup_change_folder">Klasörü değiştir</string>
+    <string name="auto_backup_tip">Yalnızca DROP’un kendi adlandırdığı dosyalar (drop-auto-…) silinir. SD karttaki ya da bir eşitleme uygulamasının başka yere kopyaladığı bir klasör, telefon kaybolsa bile notlarını korur. Ekler dahil değildir; onlar için İçe ve dışa aktar → Taşınabilir arşiv’i kullan.</string>
+    <string name="auto_backup_problem_folder">Son otomatik yedek alınamadı: DROP klasöre artık erişemiyor. Klasörü değiştir ile yeniden seç.</string>
+    <string name="auto_backup_problem_write">Son otomatik yedek alınamadı: dosya yazılamadı. Depolama dolu olabilir.</string>
 </resources>

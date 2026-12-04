@@ -971,4 +971,16 @@
     <string name="widget_tasks_label">Tasks</string>
     <string name="widget_tasks_title_count">Tasks · %1$d</string>
     <string name="widget_view_all_tasks">View all tasks</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_body">DROP saves a backup into a folder you choose, every day or every week, and keeps only the newest few. Restore one with Import above.</string>
+    <string name="auto_backup_folder">Folder: %1$s</string>
+    <string name="auto_backup_daily">Every day</string>
+    <string name="auto_backup_weekly">Every week</string>
+    <string name="auto_backup_keep">Older automatic backups are removed. Keep:</string>
+    <string name="auto_backup_last">Last automatic backup: %1$s</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_change_folder">Change folder</string>
+    <string name="auto_backup_tip">Only files DROP named itself (drop-auto-…) are ever removed. A folder on an SD card, or one a sync app copies elsewhere, keeps your notes safe even if this phone is lost. Attachments aren’t included; use Import &amp; export → Portable archive for those.</string>
+    <string name="auto_backup_problem_folder">The last automatic backup failed: DROP can’t reach the folder any more. Choose it again with Change folder.</string>
+    <string name="auto_backup_problem_write">The last automatic backup failed: the file couldn’t be written. The storage may be full.</string>
 </resources>

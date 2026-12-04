@@ -188,4 +188,8 @@
         <item quantity="one">%1$d Vault note couldn’t be decrypted. It has been kept unchanged.</item>
         <item quantity="other">%1$d Vault notes couldn’t be decrypted. They have been kept unchanged.</item>
     </plurals>
+    <plurals name="auto_backup_keep_n">
+        <item quantity="one">%d backup</item>
+        <item quantity="other">%d backups</item>
+    </plurals>
 </resources>

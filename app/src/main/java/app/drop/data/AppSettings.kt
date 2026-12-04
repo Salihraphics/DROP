@@ -4,6 +4,11 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import app.drop.backup.AutoBackupProblem
+import app.drop.backup.AutoBackupSettings
+import app.drop.backup.AutoBackupState
+import app.drop.backup.BackupInterval
+import app.drop.backup.DEFAULT_KEEP
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +76,7 @@ data class Personalization(
 }
 
 /** Small settings kept on the phone. Nothing here leaves it. */
-class AppSettings(context: Context) {
+class AppSettings(context: Context) : AutoBackupSettings {
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -103,6 +108,18 @@ class AppSettings(context: Context) {
 
     private val _dismissedHints = MutableStateFlow(prefs.getStringSet(KEY_DISMISSED_HINTS, emptySet()).orEmpty().toSet())
     val dismissedHints: StateFlow<Set<String>> = _dismissedHints.asStateFlow()
+
+    private val _autoBackup = MutableStateFlow(readAutoBackup())
+    val autoBackup: StateFlow<AutoBackupState> = _autoBackup.asStateFlow()
+    override val autoBackupState: AutoBackupState get() = _autoBackup.value
+
+    /** The weekday (1 = Monday … 7 = Sunday) the weekly review is offered on Home. */
+    private val _reviewDay = MutableStateFlow(prefs.getInt(KEY_REVIEW_DAY, 7).coerceIn(1, 7))
+    val reviewDay: StateFlow<Int> = _reviewDay.asStateFlow()
+
+    /** When the last weekly review was finished, or null. */
+    private val _lastReviewAt = MutableStateFlow(prefs.getLong(KEY_LAST_REVIEW, 0L).takeIf { it > 0 })
+    val lastReviewAt: StateFlow<Long?> = _lastReviewAt.asStateFlow()
 
     private val _noteFont = MutableStateFlow(
         prefs.getString(KEY_NOTE_FONT, null)?.let { s -> NoteFont.entries.firstOrNull { it.name == s } } ?: NoteFont.Default,
@@ -203,6 +220,71 @@ class AppSettings(context: Context) {
         _lastBackupAt.value = at
     }
 
+    /** Turns automatic backups on for [folder] (a document tree), or off with null. */
+    fun setAutoBackupFolder(folder: String?, folderName: String? = null) {
+        prefs.edit().apply {
+            if (folder == null) {
+                putBoolean(KEY_AUTO_ENABLED, false)
+            } else {
+                putBoolean(KEY_AUTO_ENABLED, true)
+                putString(KEY_AUTO_FOLDER, folder)
+                putString(KEY_AUTO_FOLDER_NAME, folderName)
+                // A new folder starts fresh: the first backup goes in right away.
+                remove(KEY_AUTO_LAST)
+                remove(KEY_AUTO_PROBLEM)
+                remove(KEY_AUTO_PROBLEM_AT)
+            }
+        }.apply()
+        _autoBackup.value = readAutoBackup()
+    }
+
+    fun setAutoBackupEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_ENABLED, enabled && prefs.getString(KEY_AUTO_FOLDER, null) != null).apply()
+        _autoBackup.value = readAutoBackup()
+    }
+
+    fun setAutoBackupInterval(interval: BackupInterval) {
+        prefs.edit().putString(KEY_AUTO_INTERVAL, interval.name).apply()
+        _autoBackup.value = readAutoBackup()
+    }
+
+    fun setAutoBackupKeep(keep: Int) {
+        prefs.edit().putInt(KEY_AUTO_KEEP, keep.coerceIn(1, 100)).apply()
+        _autoBackup.value = readAutoBackup()
+    }
+
+    override fun recordAutoBackup(at: Long) {
+        prefs.edit().putLong(KEY_AUTO_LAST, at).remove(KEY_AUTO_PROBLEM).remove(KEY_AUTO_PROBLEM_AT).apply()
+        _autoBackup.value = readAutoBackup()
+        recordBackup(at)
+    }
+
+    override fun recordAutoBackupProblem(problem: AutoBackupProblem, at: Long) {
+        prefs.edit().putString(KEY_AUTO_PROBLEM, problem.name).putLong(KEY_AUTO_PROBLEM_AT, at).apply()
+        _autoBackup.value = readAutoBackup()
+    }
+
+    private fun readAutoBackup(): AutoBackupState = AutoBackupState(
+        enabled = prefs.getBoolean(KEY_AUTO_ENABLED, false),
+        folder = prefs.getString(KEY_AUTO_FOLDER, null),
+        folderName = prefs.getString(KEY_AUTO_FOLDER_NAME, null),
+        interval = prefs.getString(KEY_AUTO_INTERVAL, null)?.let { s -> BackupInterval.entries.firstOrNull { it.name == s } } ?: BackupInterval.Daily,
+        keep = prefs.getInt(KEY_AUTO_KEEP, DEFAULT_KEEP),
+        lastAt = prefs.getLong(KEY_AUTO_LAST, 0L).takeIf { it > 0 },
+        problem = prefs.getString(KEY_AUTO_PROBLEM, null)?.let { s -> AutoBackupProblem.entries.firstOrNull { it.name == s } },
+        problemAt = prefs.getLong(KEY_AUTO_PROBLEM_AT, 0L).takeIf { it > 0 },
+    )
+
+    fun setReviewDay(day: Int) {
+        prefs.edit().putInt(KEY_REVIEW_DAY, day.coerceIn(1, 7)).apply()
+        _reviewDay.value = day.coerceIn(1, 7)
+    }
+
+    fun recordReview(at: Long) {
+        prefs.edit().putLong(KEY_LAST_REVIEW, at).apply()
+        _lastReviewAt.value = at
+    }
+
     /** On Android 12+ the system also draws DROP's splash screen and dialogs in the chosen theme. */
     fun applyToSystem(mode: ThemeMode = themeMode.value) {
         if (Build.VERSION.SDK_INT < 31) return
@@ -235,6 +317,16 @@ class AppSettings(context: Context) {
         private const val KEY_ECHO_ENABLED = "echo_enabled"
         private const val KEY_DISMISSED_HINTS = "dismissed_hints"
         private const val KEY_NOTE_FONT = "note_font"
+        private const val KEY_AUTO_ENABLED = "auto_backup_enabled"
+        private const val KEY_AUTO_FOLDER = "auto_backup_folder"
+        private const val KEY_AUTO_FOLDER_NAME = "auto_backup_folder_name"
+        private const val KEY_AUTO_INTERVAL = "auto_backup_interval"
+        private const val KEY_AUTO_KEEP = "auto_backup_keep"
+        private const val KEY_AUTO_LAST = "auto_backup_last"
+        private const val KEY_AUTO_PROBLEM = "auto_backup_problem"
+        private const val KEY_AUTO_PROBLEM_AT = "auto_backup_problem_at"
+        private const val KEY_REVIEW_DAY = "review_day"
+        private const val KEY_LAST_REVIEW = "last_review_at"
 
         fun defaultSpeechLanguage(locale: Locale = Locale.getDefault()): String = if (locale.language == "tr") "tr-TR" else "en-US"
     }
