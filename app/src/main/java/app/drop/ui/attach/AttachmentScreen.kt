@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -61,8 +64,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.budget.Amounts
+import app.drop.budget.ReceiptTotal
+import app.drop.budget.Receipts
 import app.drop.data.AttachmentKind
+import app.drop.data.NoteProperty
 import app.drop.data.OcrStatus
+import app.drop.meta.Properties
+import app.drop.meta.PropertyType
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.paper.fileProviderAuthority
 import app.drop.ui.spaces.spacesFieldColors
@@ -70,6 +79,8 @@ import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
 import app.drop.ui.theme.destructiveTextButtonColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** One attachment: the file, the note it is in, and the text read from it. */
@@ -306,6 +317,7 @@ private fun OcrSection(
                     }
                 }
             }
+            view.noteId?.let { noteId -> ReceiptSuggestion(a.ocrText.orEmpty(), noteId, onMessage) }
             ReadAgain(edited = a.ocrEdited, onRetry = viewModel::retry)
         }
     }
@@ -336,5 +348,76 @@ private fun ReadAgain(edited: Boolean, onRetry: () -> Unit) {
             titleContentColor = c.textPrimary,
             textContentColor = c.textSecondary,
         )
+    }
+}
+
+/**
+ * When the text looks like a receipt, offers its total as the note's Amount property. Text read
+ * from a photo can be wrong, so the amount is shown in a field to check and correct, and nothing
+ * is saved until the person confirms.
+ */
+@Composable
+private fun ReceiptSuggestion(text: String, noteId: Long, onMessage: (Int) -> Unit) {
+    val found = remember(text) { Receipts.totalOf(text) }
+    if (found != null) ReceiptCard(found, noteId, onMessage)
+}
+
+@Composable
+private fun ReceiptCard(found: ReceiptTotal, noteId: Long, onMessage: (Int) -> Unit) {
+    val c = DropTheme.colors
+    val context = LocalContext.current
+    val app = context.applicationContext as DropApplication
+    val locale = LocalConfiguration.current.locales[0]
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    var value by rememberSaveable(found.amount.toPlainString()) { mutableStateOf(Amounts.format(found.amount, locale)) }
+    val parsed = Amounts.parseNumber(value.trim())?.let { Properties.canonical(PropertyType.Number, it.toPlainString()) }
+
+    fun save() {
+        confirming = false
+        val name = context.getString(R.string.receipt_property)
+        val canonical = parsed ?: return
+        app.appScope.launch(Dispatchers.Main) {
+            val meta = app.database.metaDao()
+            val key = Properties.key(name)
+            val existing = meta.observeProperties(noteId).first()
+            if (existing.none { it.key == key } && existing.size >= Properties.MAX_PER_NOTE) {
+                onMessage(R.string.receipt_too_many)
+            } else {
+                meta.putProperty(NoteProperty(noteId, name, key, PropertyType.Number.id, canonical))
+                onMessage(R.string.receipt_saved)
+            }
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    Surface(shape = RoundedCornerShape(12.dp), color = c.accentSubtle, modifier = Modifier.fillMaxWidth().testTag("receipt-suggestion")) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.receipt_found, Amounts.format(found.amount, locale)), color = c.textPrimary, style = MaterialTheme.typography.titleSmall)
+            Text(found.line, color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            if (!confirming) {
+                TextButton(onClick = { confirming = true }, colors = accentTextButtonColors(), modifier = Modifier.testTag("receipt-use")) {
+                    Text(stringResource(R.string.receipt_use))
+                }
+            } else {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.receipt_confirm_body), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    singleLine = true,
+                    isError = parsed == null,
+                    label = { Text(stringResource(R.string.receipt_property)) },
+                    modifier = Modifier.fillMaxWidth().testTag("receipt-amount"),
+                    colors = spacesFieldColors(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = ::save, enabled = parsed != null, colors = accentTextButtonColors(), modifier = Modifier.testTag("receipt-save")) {
+                        Text(stringResource(R.string.template_save))
+                    }
+                    TextButton(onClick = { confirming = false }, colors = accentTextButtonColors()) { Text(stringResource(R.string.dialog_cancel)) }
+                }
+            }
+        }
     }
 }

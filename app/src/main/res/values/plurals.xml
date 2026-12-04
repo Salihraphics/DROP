@@ -200,4 +200,16 @@
         <item quantity="one">%d task</item>
         <item quantity="other">%d tasks</item>
     </plurals>
+    <plurals name="budget_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <plurals name="budget_ignored">
+        <item quantity="one">%d line without a currency isn’t counted, because the note uses more than one.</item>
+        <item quantity="other">%d lines without a currency aren’t counted, because the note uses more than one.</item>
+    </plurals>
+    <plurals name="budget_notes">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
 </resources>

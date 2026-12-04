@@ -239,6 +239,13 @@ interface MetaDao {
     @Query("SELECT p.* FROM note_properties p JOIN notes n ON n.id = p.note_id WHERE n.deleted_at IS NULL")
     fun observeActiveProperties(): Flow<List<NoteProperty>>
 
+    /** The number properties of a project's notes (outside Trash), for the project's totals. */
+    @Query(
+        "SELECT p.* FROM note_properties p JOIN project_items i ON i.note_id = p.note_id JOIN notes n ON n.id = p.note_id " +
+            "WHERE i.project_id = :projectId AND n.deleted_at IS NULL AND p.type = 'number'",
+    )
+    fun observeProjectNumbers(projectId: Long): Flow<List<NoteProperty>>
+
     @Query("SELECT * FROM note_properties")
     suspend fun allProperties(): List<NoteProperty>
 

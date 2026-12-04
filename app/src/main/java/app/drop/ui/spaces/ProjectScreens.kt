@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -45,6 +47,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +68,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.budget.Amounts
+import app.drop.budget.PropertyTotal
+import app.drop.budget.PropertyTotals
 import app.drop.data.Note
 import app.drop.data.NoteDao
 import app.drop.data.Project
@@ -327,6 +334,7 @@ fun ProjectScreen(
             project?.description?.takeIf { it.isNotBlank() }?.let { d ->
                 item(key = "description") { Text(d, modifier = Modifier.padding(4.dp), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium) }
             }
+            project?.id?.let { id -> item(key = "totals") { ProjectTotals(id) } }
             if (list.isEmpty()) {
                 item(key = "empty") { EmptyMessage(stringResource(R.string.project_empty_title), stringResource(R.string.project_empty_body)) }
             }
@@ -434,5 +442,36 @@ fun ProjectMembershipDialog(
             creating = false
             onCreate(name)
         }, onDismiss = { creating = false })
+    }
+}
+
+/** Totals of the number properties in this project's notes, e.g. "Amount 18,400 · 4 notes". Hidden when there are none. */
+@Composable
+private fun ProjectTotals(projectId: Long) {
+    val app = LocalContext.current.applicationContext as DropApplication
+    val numbers by remember(projectId) { app.database.metaDao().observeProjectNumbers(projectId) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val totals = remember(numbers) { PropertyTotals.of(numbers) }
+    if (totals.isNotEmpty()) ProjectTotalsCard(totals)
+}
+
+@Composable
+private fun ProjectTotalsCard(totals: List<PropertyTotal>) {
+    val c = DropTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = c.accentSubtle,
+        modifier = Modifier.fillMaxWidth().testTag("project-totals"),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            totals.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Text(t.name, color = c.textPrimary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(pluralStringResource(R.plurals.budget_notes, t.notes, t.notes), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.width(12.dp))
+                    Text(Amounts.format(t.total, locale), color = c.textPrimary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("project-total-${t.key}"))
+                }
+            }
+        }
     }
 }

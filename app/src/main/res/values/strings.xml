@@ -1002,4 +1002,15 @@
     <string name="review_start">Start</string>
     <string name="review_skip">Not this week</string>
     <string name="review_settings_body">Home offers the weekly review from this day on, until you do it or skip it. Open it any time from the spaces menu or the command palette.</string>
+    <string name="budget_total">Total</string>
+    <string name="budget_how">Lines that end with an amount are added up once any line names a currency (₺, TL, $, €, £). Lines called Total, Toplam or “=” aren’t added.</string>
+    <string name="tpl_budget_name">Monthly budget</string>
+    <string name="tpl_budget_title">Budget – {{date}}</string>
+    <string name="tpl_budget_body">Write income as it is and spending with a minus (for example -1,250). The total under the note is what is left at the end of the month.\n\n## Income\n- Salary: 0 $\n## Fixed costs\n- Rent: 0\n- Bills: 0\n- Subscriptions: 0\n## Everyday spending\n- Groceries: 0\n- Transport: 0\n- Eating out: 0\n## Saving\n- Savings: 0\n## Notes\n- </string>
+    <string name="receipt_found">Looks like a receipt: total %1$s</string>
+    <string name="receipt_use">Save as the note’s amount…</string>
+    <string name="receipt_confirm_body">Text read from a photo can be wrong. Check the amount against the receipt before saving. It is saved as the note’s Amount property, which projects add up.</string>
+    <string name="receipt_property">Amount</string>
+    <string name="receipt_saved">Amount saved to the note</string>
+    <string name="receipt_too_many">This note already has the most properties a note can have.</string>
 </resources>

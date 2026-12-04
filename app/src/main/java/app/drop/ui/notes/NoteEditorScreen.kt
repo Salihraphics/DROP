@@ -61,6 +61,7 @@ import app.drop.data.Note
 import app.drop.data.Project
 import app.drop.data.ProjectItem
 import app.drop.ui.attach.AttachmentList
+import app.drop.ui.budget.NoteTotalsPanel
 import app.drop.ui.echo.RelatedNotesSection
 import app.drop.ui.history.HistoryScreen
 import app.drop.ui.icons.ActionIcons
@@ -249,6 +250,7 @@ fun NoteEditorScreen(
                 placeholder = stringResource(if (vm.isTask) R.string.task_body_hint else R.string.note_body_hint),
                 modifier = Modifier.fillMaxWidth(),
             )
+            NoteTotalsPanel(vm.body)
             vm.noteId?.let { id ->
                 NoteAttachments(id, onOpenAttachment)
                 RelatedNotesSection(id, onOpenNote)

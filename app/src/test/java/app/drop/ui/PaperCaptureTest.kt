@@ -177,8 +177,11 @@ class PaperCaptureTest {
         rule.waitUntil(10_000) { runBlocking { app.database.attachmentDao().getById(attachmentId) }!!.ocrEdited }
         assertEquals("MARKET FİŞİ\nSüt 1L 91.50\nTOPLAM 572.79", runBlocking { app.database.attachmentDao().getById(attachmentId) }!!.ocrText)
 
-        // Reading again would replace the correction, so it asks first.
-        rule.onNodeWithTag("ocr-retry").performScrollTo().performClick()
+        // Reading again would replace the correction, so it asks first. (Scroll to the text under the
+        // button first: with the receipt suggestion above it, scrolling to the button alone leaves it
+        // on the very bottom edge, where the test's click doesn't reach it.)
+        rule.onNodeWithText(s(R.string.ocr_language_note)).performScrollTo()
+        rule.onNodeWithTag("ocr-retry").performClick()
         settle()
         rule.onNodeWithText(s(R.string.ocr_replace_title)).assertIsDisplayed()
         rule.onNodeWithTag("ocr-replace-confirm").performClick()

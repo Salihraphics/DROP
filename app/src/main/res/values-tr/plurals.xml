@@ -200,4 +200,16 @@
         <item quantity="one">%d görev</item>
         <item quantity="other">%d görev</item>
     </plurals>
+    <plurals name="budget_lines">
+        <item quantity="one">%d satır</item>
+        <item quantity="other">%d satır</item>
+    </plurals>
+    <plurals name="budget_ignored">
+        <item quantity="one">Not birden fazla para birimi kullandığı için para birimi yazmayan %d satır sayılmadı.</item>
+        <item quantity="other">Not birden fazla para birimi kullandığı için para birimi yazmayan %d satır sayılmadı.</item>
+    </plurals>
+    <plurals name="budget_notes">
+        <item quantity="one">%d not</item>
+        <item quantity="other">%d not</item>
+    </plurals>
 </resources>

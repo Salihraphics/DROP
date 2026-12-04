@@ -1000,4 +1000,15 @@
     <string name="review_start">Başla</string>
     <string name="review_skip">Bu hafta değil</string>
     <string name="review_settings_body">Ana ekran, bu günden itibaren sen yapana ya da atlayana kadar haftalık gözden geçirmeyi önerir. İstediğin zaman alanlar menüsünden ya da komut paletinden açabilirsin.</string>
+    <string name="budget_total">Toplam</string>
+    <string name="budget_how">Herhangi bir satırda para birimi (₺, TL, $, €, £) yazınca, tutarla biten satırlar toplanır. Adı Toplam, Total ya da “=” olan satırlar eklenmez.</string>
+    <string name="tpl_budget_name">Aylık bütçe</string>
+    <string name="tpl_budget_title">Bütçe – {{date}}</string>
+    <string name="tpl_budget_body">Gelirleri olduğu gibi, giderleri eksiyle yaz (örneğin -1.250). Notun altındaki toplam, ay sonunda kalan paradır.\n\n## Gelir\n- Maaş: 0 ₺\n## Sabit giderler\n- Kira: 0\n- Faturalar: 0\n- Abonelikler: 0\n## Günlük harcamalar\n- Market: 0\n- Ulaşım: 0\n- Dışarıda yemek: 0\n## Birikim\n- Birikim: 0\n## Notlar\n- </string>
+    <string name="receipt_found">Fiş gibi görünüyor: toplam %1$s</string>
+    <string name="receipt_use">Notun tutarı olarak kaydet…</string>
+    <string name="receipt_confirm_body">Fotoğraftan okunan metin hatalı olabilir. Kaydetmeden önce tutarı fişle karşılaştır. Tutar, notun Tutar özelliği olarak kaydedilir ve projeler bu özelliği toplar.</string>
+    <string name="receipt_property">Tutar</string>
+    <string name="receipt_saved">Tutar nota kaydedildi</string>
+    <string name="receipt_too_many">Bu notta zaten olabilecek en fazla özellik var.</string>
 </resources>

@@ -90,8 +90,8 @@ class TemplatesTest {
             val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
             val res = context.createConfigurationContext(config).resources
             val all = BuiltInTemplates.all(res)
-            assertEquals(6, all.size)
-            assertEquals(6, all.map { it.key }.toSet().size)
+            assertEquals(7, all.size) // 0.10.0's six and the monthly budget
+            assertEquals(7, all.map { it.key }.toSet().size)
             for (t in all) {
                 assertTrue(t.isBuiltIn)
                 val made = Placeholders.tryInstantiate(t, now, Locale.forLanguageTag(tag))

@@ -31,7 +31,7 @@ data class Template(
     val isBuiltIn: Boolean get() = customId == null
 }
 
-/** The six templates that come with DROP, in the phone's language. They live in code, not the database. */
+/** The templates that come with DROP (0.10.0's six and the monthly budget), in the phone's language. They live in code, not the database. */
 object BuiltInTemplates {
     private class Def(val id: String, val name: Int, val title: Int, val body: Int)
 
@@ -42,6 +42,8 @@ object BuiltInTemplates {
         Def("journal", R.string.tpl_journal_name, R.string.tpl_journal_title, R.string.tpl_journal_body),
         Def("research", R.string.tpl_research_name, R.string.tpl_research_title, R.string.tpl_research_body),
         Def("techdoc", R.string.tpl_techdoc_name, R.string.tpl_techdoc_title, R.string.tpl_techdoc_body),
+        // New in 0.11: not in 0.10.0.
+        Def("budget", R.string.tpl_budget_name, R.string.tpl_budget_title, R.string.tpl_budget_body),
     )
 
     fun all(res: Resources): List<Template> = defs.map { d ->
