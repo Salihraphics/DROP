@@ -12,7 +12,7 @@
     <color name="drop_light_text">#20241f</color>
     <color name="drop_light_text_secondary">#5f675a</color>
     <color name="drop_on_accent">#20241f</color>
-    <color name="ic_launcher_background">#151715</color>
+    <color name="ic_launcher_background">#000000</color>
     <color name="widget_accent_content">@color/drop_light_text</color>
     <color name="widget_border">@color/drop_light_border</color>
     <color name="widget_field">@color/drop_light_field</color>

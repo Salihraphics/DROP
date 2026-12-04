@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,8 +58,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
@@ -66,6 +71,7 @@ import app.drop.palette.CommandId
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.PinIcons
 import app.drop.ui.palette.CommandPalette
+import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
@@ -355,7 +361,17 @@ internal fun HomeTopBar(
     val c = DropTheme.colors
     var spacesOpen by remember { mutableStateOf(false) }
     TopAppBar(
-        title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) },
+        title = {
+            // The logo and the name, small: the notes are the point of the screen.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DropLogoTile(28.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
+                )
+            }
+        },
         actions = {
             if (showSearch) {
                 IconButton(onClick = onSearch, modifier = Modifier.testTag("search")) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_search)) }
@@ -385,12 +401,13 @@ internal fun HomeTopBar(
                 }
             }
             IconButton(onClick = onOpenTrash) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.home_trash)) }
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.home_settings)) }
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_settings)) }
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = c.background,
+            scrolledContainerColor = c.background,
             titleContentColor = c.textPrimary,
-            actionIconContentColor = c.textPrimary,
+            actionIconContentColor = c.textSecondary,
         ),
     )
 }

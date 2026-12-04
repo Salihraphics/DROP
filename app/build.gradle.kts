@@ -69,6 +69,8 @@ android {
                 it.maxHeapSize = "2g"
                 // The OCR benchmark harness runs only when pointed at a folder of test pages.
                 System.getProperty("ocrBench")?.let { dir -> it.systemProperty("ocrBench", dir) }
+                // The screenshot harness runs only when given a folder for the pictures.
+                System.getProperty("screenshots")?.let { dir -> it.systemProperty("screenshots", dir) }
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -160,8 +162,8 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
         val s = state ?: return@Scaffold
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).testTag("dashboard-list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item {
                 Surface(
@@ -267,23 +269,37 @@ private fun Section(
     action: Pair<String, () -> Unit>? = null,
     highlighted: Boolean = false,
     subtitle: String? = null,
+    trailing: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = DropTheme.colors
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (highlighted) c.accentSubtle else c.surface,
-        border = BorderStroke(1.dp, if (highlighted) c.accentContent.copy(alpha = 0.5f) else c.border),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.weight(1f))
-                action?.let { (label, onClick) -> TextButton(onClick = onClick, colors = accentTextButtonColors()) { Text(label) } }
+    @Composable
+    fun Body(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = c.textPrimary,
+            )
+            trailing?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, modifier = Modifier.testTag("task-summary"))
             }
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
-            content()
+            Spacer(Modifier.weight(1f))
+            action?.let { (label, onClick) ->
+                TextButton(onClick = onClick, colors = accentTextButtonColors(), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(label) }
+            }
         }
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
+        content()
+    }
+    // Only ECHO's suggestions sit in a tinted box; everything else reads as one calm page.
+    if (highlighted) {
+        Surface(shape = RoundedCornerShape(16.dp), color = c.accentSubtle, modifier = Modifier.fillMaxWidth()) {
+            Body(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        }
+    } else {
+        Body(Modifier.fillMaxWidth())
     }
 }
 
@@ -296,7 +312,13 @@ private fun ProjectsSection(all: List<ProjectSummary>, shown: List<ProjectSummar
     ) {
         if (all.isEmpty()) Text(stringResource(R.string.projects_empty_body), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
         shown.forEach { p ->
-            Surface(onClick = { actions.openProject(p.id) }, modifier = Modifier.fillMaxWidth().testTag("dashboard-project-${p.id}"), color = c.surface) {
+            Surface(
+                onClick = { actions.openProject(p.id) },
+                modifier = Modifier.fillMaxWidth().testTag("dashboard-project-${p.id}"),
+                shape = RoundedCornerShape(12.dp),
+                color = c.surface,
+                border = BorderStroke(1.dp, c.border),
+            ) {
                 Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(ActionIcons.Spaces, contentDescription = null, modifier = Modifier.size(18.dp), tint = c.textSecondary)
                     Spacer(Modifier.width(12.dp))
@@ -328,8 +350,7 @@ private fun EchoSection(cards: List<EchoCard>, onOpen: (Long) -> Unit, onDismiss
 internal fun TasksSection(s: DashboardState, actions: DashboardActions, onComplete: (Long) -> Unit, onReopen: (Long) -> Unit) {
     val c = DropTheme.colors
     var showDone by rememberSaveable { mutableStateOf(false) }
-    Section(stringResource(R.string.dashboard_tasks), action = stringResource(R.string.dashboard_view_all) to actions.openTasks) {
-        Text(taskSummary(s), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, modifier = Modifier.testTag("task-summary"))
+    Section(stringResource(R.string.dashboard_tasks), action = stringResource(R.string.dashboard_view_all) to actions.openTasks, trailing = taskSummary(s)) {
         if (s.tasks.isEmpty()) {
             Text(
                 stringResource(if (s.daily.completedTasks.isEmpty()) R.string.dashboard_no_tasks else R.string.dashboard_all_done),
@@ -342,7 +363,12 @@ internal fun TasksSection(s: DashboardState, actions: DashboardActions, onComple
         }
         val done = s.daily.completedTasks
         if (done.isNotEmpty()) {
-            TextButton(onClick = { showDone = !showDone }, colors = accentTextButtonColors(), modifier = Modifier.testTag("completed-today")) {
+            TextButton(
+                onClick = { showDone = !showDone },
+                colors = accentTextButtonColors(),
+                contentPadding = PaddingValues(horizontal = 0.dp),
+                modifier = Modifier.testTag("completed-today"),
+            ) {
                 Text(pluralStringResource(R.plurals.dashboard_completed_today, done.size, done.size))
             }
             if (showDone) done.forEach { CompletedRow(it, onOpen = actions.openNote, onReopen = onReopen) }
@@ -376,7 +402,7 @@ private fun groupTitle(whenDue: TaskWhen): String = stringResource(
 
 @Composable
 private fun GroupLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = DropTheme.colors.accentContent)
+    Text(text, style = MaterialTheme.typography.labelMedium, color = DropTheme.colors.textSecondary, modifier = Modifier.padding(top = 4.dp))
 }
 
 private fun taskTitle(task: TaskWithTime): String =
@@ -392,9 +418,9 @@ private fun TaskRow(task: DashboardTask, onOpen: (Long) -> Unit, onComplete: (Lo
             checked = false,
             onCheckedChange = { if (it) onComplete(task.task.id) },
             colors = CheckboxDefaults.colors(uncheckedColor = c.textSecondary, checkedColor = c.accent, checkmarkColor = c.onAccent),
-            modifier = Modifier.semantics { contentDescription = label },
+            modifier = Modifier.offset(x = (-12).dp).semantics { contentDescription = label },
         )
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).offset(x = (-8).dp)) {
             Text(title, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             task.time?.let { time ->
                 val text = if (task.whenDue == TaskWhen.Today || task.whenDue == TaskWhen.Due && time.toLocalDate() == java.time.LocalDate.now()) {
@@ -418,9 +444,9 @@ private fun CompletedRow(note: Note, onOpen: (Long) -> Unit, onReopen: (Long) ->
             checked = true,
             onCheckedChange = { if (!it) onReopen(note.id) },
             colors = CheckboxDefaults.colors(checkedColor = c.accent, checkmarkColor = c.onAccent),
-            modifier = Modifier.semantics { contentDescription = label },
+            modifier = Modifier.offset(x = (-12).dp).semantics { contentDescription = label },
         )
-        Text(title, color = c.textSecondary, textDecoration = TextDecoration.LineThrough, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = c.textSecondary, textDecoration = TextDecoration.LineThrough, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(x = (-8).dp))
     }
 }
 

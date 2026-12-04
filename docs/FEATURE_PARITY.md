@@ -14,12 +14,13 @@ Nothing here has been tested on a real phone yet.
 | Database schema 7, all tables and indexes | Done | Room identity hash equals 0.10.0's (`a7697d07…`) |
 | All 155 database queries | Done | Generated SQL compared with 0.10.0: no differences |
 | Migrations 1→7 | Done | `MigrationTest` opens libraries from versions 1, 4 and 6 |
-| Backup format 3, reading formats 1–3 | Done | `BackupTest` (12 tests) |
+| Backup format 3, reading formats 1–3 | Done | `BackupTest` (13 tests), including a backup written by 0.10.0's own code that restores completely |
 | Rich text model and Markdown storage | Done | `RichTextGoldenTest`: 6,500 cases recorded from 0.10.0's own code |
 | Search folding (Turkish ı/İ, accents) | Done | `SearchTest`, `LibraryStateTest` |
 | Settings and personalisation storage (same keys) | Done | `AppSettingsTest` |
 | Theme, palette, typography, note fonts | Done | Exact colours read from the 0.10.0 build |
 | DROP's icons (47) | Done | Generated from 0.10.0's own path data |
+| App icon | Done | The green D mark on black, with a monochrome layer for themed icons; also shown in the Home top bar |
 | Strings, English and Turkish (964 / 962 + 47 plurals) | Done | Copied from the 0.10.0 build |
 
 ## Features
@@ -59,7 +60,7 @@ Nothing here has been tested on a real phone yet.
 
 - [ ] Every feature above is Done, with regression tests.
 - [ ] The 1.0 brief's fixes are made (empty export files, OCR, Voice Dump availability, and so on).
-- [ ] A real 0.10.0 backup restores completely into the rebuilt app.
+- [ ] A real 0.10.0 backup restores completely into the rebuilt app. (A backup written by 0.10.0's own code restores completely in `BackupTest`; a file exported on a phone has not been tried yet.)
 - [ ] Release signing decided and verified (the 0.10.0 key could not be recovered; see below).
 - [ ] Release build, lint and the full test suite pass.
 - [ ] Tested on real phones.
