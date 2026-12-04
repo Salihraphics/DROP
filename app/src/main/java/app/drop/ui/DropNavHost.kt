@@ -42,6 +42,11 @@ import app.drop.R
 import app.drop.palette.CommandId
 import app.drop.ui.attach.AttachmentScreen
 import app.drop.ui.attach.AttachmentViewModel
+import app.drop.ui.collections.COLLECTIONS_TAG
+import app.drop.ui.collections.CollectionEditorScreen
+import app.drop.ui.collections.CollectionEditorViewModel
+import app.drop.ui.collections.CollectionScreen
+import app.drop.ui.collections.CollectionsScreen
 import app.drop.ui.home.DashboardActions
 import app.drop.ui.home.DashboardScreen
 import app.drop.ui.icons.ActionIcons
@@ -95,7 +100,7 @@ private const val KEY_PENDING_FILTER = "pendingFilter"
 private const val KEY_PENDING_SEARCH = "pendingSearch"
 
 /** The spaces rebuilt so far; the others join the spaces menu as they return. */
-private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, CommandId.Templates, CommandId.Portability, CommandId.Review)
+private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, CommandId.Templates, CommandId.Collections, CommandId.Portability, CommandId.Review)
 
 /** The commands rebuilt so far; the others join the command palette as they return. */
 private val AVAILABLE_COMMANDS = AVAILABLE_SPACES + setOf(
@@ -132,6 +137,7 @@ private fun NavHostController.runCommand(id: CommandId) {
         CommandId.VoiceDump -> navigate("voice")
         CommandId.Portability -> navigate(PORTABILITY_TAG)
         CommandId.Review -> navigate(REVIEW_TAG)
+        CommandId.Collections -> navigate(COLLECTIONS_TAG)
         else -> Unit
     }
 }
@@ -327,6 +333,23 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                 }
                 composable(ROUTE_CANVAS, arguments = listOf(navArgument(CanvasViewModel.ARG_ID) { type = NavType.LongType })) {
                     CanvasScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) })
+                }
+                composable(COLLECTIONS_TAG) {
+                    CollectionsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate("collection/$it") }, onNew = { nav.navigate("collection-edit/-1") })
+                }
+                composable("collection/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                    val id = entry.arguments?.getLong("id") ?: -1L
+                    CollectionScreen(id, onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }, onEdit = { nav.navigate("collection-edit/$id") })
+                }
+                composable(
+                    "collection-edit/{${CollectionEditorViewModel.ARG_ID}}",
+                    arguments = listOf(navArgument(CollectionEditorViewModel.ARG_ID) { type = NavType.LongType }),
+                ) { entry ->
+                    val isNew = (entry.arguments?.getLong(CollectionEditorViewModel.ARG_ID) ?: -1L) < 0
+                    CollectionEditorScreen(onClose = { saved ->
+                        nav.popBackStack()
+                        if (saved != null && isNew) nav.navigate("collection/$saved")
+                    })
                 }
                 composable(ROUTE_TEMPLATES) {
                     TemplatesScreen(
