@@ -61,6 +61,7 @@ class DropApplication : Application() {
         AutoBackup(settings, backups, documents, { TreeFolder.open(this, it) }, { versionName })
     }
     val review: WeeklyReview by lazy { WeeklyReview(database) }
+    val metadata: app.drop.meta.Metadata by lazy { app.drop.meta.Metadata(database) }
     val bulk: BulkActions by lazy { BulkActions(database, onTrashed = { resurfacer.onTrashed(it) }) }
     val ocr: OcrQueue by lazy {
         OcrQueue(database.attachmentDao(), attachments.store, { TesseractOcrEngine(this) }, AndroidPageRenderer(), appScope)

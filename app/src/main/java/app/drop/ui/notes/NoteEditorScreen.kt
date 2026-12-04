@@ -107,6 +107,7 @@ fun NoteEditorScreen(
     var linkDialog by rememberSaveable { mutableStateOf(false) }
     var projectsOpen by rememberSaveable { mutableStateOf(false) }
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var metaOpen by rememberSaveable { mutableStateOf(false) }
     val restoredMessage = stringResource(R.string.history_restored)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -177,6 +178,9 @@ fun NoteEditorScreen(
                         }
                         if (noteId != null) {
                             Item(stringResource(R.string.projects_action), ActionIcons.Spaces, "note-projects") { projectsOpen = true }
+                        }
+                        if (noteId != null) {
+                            Item(stringResource(R.string.meta_title), FormatIcons.Label, "note-metadata") { metaOpen = true }
                         }
                         if (noteId != null) {
                             Item(stringResource(R.string.history_title), FormatIcons.History, "note-history") { historyOpen = true }
@@ -252,6 +256,7 @@ fun NoteEditorScreen(
             )
             NoteTotalsPanel(vm.body)
             vm.noteId?.let { id ->
+                MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true })
                 NoteAttachments(id, onOpenAttachment)
                 RelatedNotesSection(id, onOpenNote)
             }
@@ -261,6 +266,7 @@ fun NoteEditorScreen(
     if (linkDialog) LinkDialog(vm.editor, onDismiss = { linkDialog = false })
     val noteId = vm.noteId
     if (projectsOpen && noteId != null) NoteProjectsDialog(noteId, onDismiss = { projectsOpen = false })
+    if (metaOpen && noteId != null) MetadataSheet(editorApp.metadata, noteId, vm.title, onDismiss = { metaOpen = false })
     exporting?.let { ExportNoteDialog(it, exporter, onDismiss = { exporting = null }) }
     if (historyOpen && noteId != null) {
         val app = LocalContext.current.applicationContext as DropApplication
