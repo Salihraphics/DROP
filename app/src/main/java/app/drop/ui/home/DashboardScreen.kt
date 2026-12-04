@@ -1,5 +1,6 @@
 package app.drop.ui.home
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,9 +97,11 @@ import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 /** What the Dashboard can open. */
 data class DashboardActions(
@@ -117,6 +120,7 @@ data class DashboardActions(
     val spaces: Set<CommandId> = emptySet(),
     val commands: Set<CommandId> = emptySet(),
     val openResurface: () -> Unit = {},
+    val openDaily: () -> Unit = {},
 )
 
 @Composable
@@ -244,7 +248,7 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
             }
             for (section in dashboardSections(personalization)) {
                 when (section) {
-                    DashboardSection.Daily -> item(key = "daily") { DailySection(s.daily) }
+                    DashboardSection.Daily -> item(key = "daily") { DailySection(s.daily, actions.openDaily) }
                     DashboardSection.Recent -> item(key = "recent") {
                 Section(stringResource(R.string.dashboard_recent), action = stringResource(R.string.dashboard_view_all) to actions.openLibrary) {
                     if (s.recent.isEmpty()) Text(stringResource(R.string.dashboard_recent_empty), color = c.textSecondary)
@@ -274,7 +278,7 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
             val next = s.nextReminder
             if (s.dueReminders == 0 && next != null) {
                 item(key = "next") {
-                    Section(stringResource(R.string.dashboard_next_resurface), action = stringResource(R.string.resurface_view) to actions.openResurface) {
+                    Section(stringResource(R.string.dashboard_next_resurface), action = stringResource(R.string.resurface_view) to actions.openResurface, actionTag = "next-resurface-view") {
                         val title = next.title.ifBlank { DropMarkdown.previewOf(next.body, next.format).lineSequence().firstOrNull().orEmpty() }
                         Text(title.ifBlank { stringResource(R.string.note_empty) }, color = c.textPrimary, modifier = Modifier.clickable { actions.openNote(next.noteId) })
                         val at = ResurfaceTime.parse(next.localTime)
@@ -307,6 +311,7 @@ private fun Section(
     highlighted: Boolean = false,
     subtitle: String? = null,
     trailing: String? = null,
+    actionTag: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = DropTheme.colors
@@ -324,7 +329,12 @@ private fun Section(
             }
             Spacer(Modifier.weight(1f))
             action?.let { (label, onClick) ->
-                TextButton(onClick = onClick, colors = accentTextButtonColors(), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(label) }
+                TextButton(
+                    onClick = onClick,
+                    colors = accentTextButtonColors(),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = actionTag?.let { Modifier.testTag(it) } ?: Modifier,
+                ) { Text(label) }
             }
         }
         subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
@@ -488,9 +498,14 @@ private fun CompletedRow(note: Note, onOpen: (Long) -> Unit, onReopen: (Long) ->
 }
 
 @Composable
-private fun DailySection(day: DailySummary) {
+private fun DailySection(day: DailySummary, onOpen: () -> Unit) {
     val c = DropTheme.colors
-    Section(stringResource(R.string.daily_title)) {
+    val date = remember(day.date) {
+        runCatching {
+            LocalDate.parse(day.date).format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))
+        }.getOrNull()
+    }
+    Section(stringResource(R.string.daily_title), action = stringResource(R.string.link_open) to onOpen, subtitle = date, actionTag = "daily-open") {
         if (day.isEmpty) {
             Text(stringResource(R.string.dashboard_daily_empty), color = c.textSecondary)
         } else {

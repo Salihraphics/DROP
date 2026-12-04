@@ -68,6 +68,8 @@ import app.drop.ui.settings.SettingsScreen
 import app.drop.ui.spaces.CanvasListScreen
 import app.drop.ui.spaces.CanvasScreen
 import app.drop.ui.spaces.CanvasViewModel
+import app.drop.ui.spaces.DAILY_TAG
+import app.drop.ui.spaces.DailyLogScreen
 import app.drop.ui.spaces.ProjectScreen
 import app.drop.ui.spaces.ProjectViewModel
 import app.drop.ui.spaces.ProjectsScreen
@@ -104,7 +106,7 @@ private const val KEY_PENDING_FILTER = "pendingFilter"
 private const val KEY_PENDING_SEARCH = "pendingSearch"
 
 /** The spaces rebuilt so far; the others join the spaces menu as they return. */
-private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, CommandId.Templates, CommandId.Collections, CommandId.Health, CommandId.Portability, CommandId.Review)
+private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.DailyLog, CommandId.Canvas, CommandId.Templates, CommandId.Collections, CommandId.Health, CommandId.Portability, CommandId.Review)
 
 /** The commands rebuilt so far; the others join the command palette as they return. */
 private val AVAILABLE_COMMANDS = AVAILABLE_SPACES + setOf(
@@ -145,6 +147,7 @@ private fun NavHostController.runCommand(id: CommandId) {
         CommandId.Collections -> navigate(COLLECTIONS_TAG)
         CommandId.Health -> navigate(HEALTH_TAG)
         CommandId.Resurface -> navigate(RESURFACE_TAG)
+        CommandId.DailyLog -> navigate(DAILY_TAG)
         else -> Unit
     }
 }
@@ -214,6 +217,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                                 spaces = AVAILABLE_SPACES,
                                 commands = AVAILABLE_COMMANDS,
                                 openResurface = { nav.navigate(RESURFACE_TAG) },
+                                openDaily = { nav.navigate(DAILY_TAG) },
                             ),
                         )
                     }
@@ -346,6 +350,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                 composable(ROUTE_CANVAS, arguments = listOf(navArgument(CanvasViewModel.ARG_ID) { type = NavType.LongType })) {
                     CanvasScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) })
                 }
+                composable(DAILY_TAG) { DailyLogScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(RESURFACE_TAG) { ResurfaceScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(HEALTH_TAG) { HealthScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(COLLECTIONS_TAG) {
