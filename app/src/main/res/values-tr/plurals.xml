@@ -192,4 +192,12 @@
         <item quantity="one">%d yedek</item>
         <item quantity="other">%d yedek</item>
     </plurals>
+    <plurals name="review_notes_written">
+        <item quantity="one">%d not</item>
+        <item quantity="other">%d not</item>
+    </plurals>
+    <plurals name="review_tasks_done">
+        <item quantity="one">%d görev</item>
+        <item quantity="other">%d görev</item>
+    </plurals>
 </resources>

@@ -401,6 +401,7 @@ internal fun HomeTopBar(
                         CommandId.Collections to R.string.collections_title,
                         CommandId.Health to R.string.health_title,
                         CommandId.Portability to R.string.portability_title,
+                        CommandId.Review to R.string.review_title,
                     ).filter { it.first in spaces }.forEach { (id, label) ->
                         DropdownMenuItem(
                             text = { Text(stringResource(label), color = c.textPrimary) },

@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -75,6 +77,7 @@ import app.drop.experience.DashboardSection
 import app.drop.experience.captureOrder
 import app.drop.experience.dashboardSections
 import app.drop.palette.CommandId
+import app.drop.review.WeeklyReview
 import app.drop.richtext.DropMarkdown
 import app.drop.ui.echo.EchoCard
 import app.drop.ui.echo.EchoSuggestionRow
@@ -90,6 +93,7 @@ import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -122,6 +126,12 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
     val echo by vm.echo.collectAsStateWithLifecycle()
     val personalization by (context.applicationContext as DropApplication).settings.personalization.collectAsStateWithLifecycle()
     val echoHidden = stringResource(R.string.echo_dismissed)
+    val settings = (context.applicationContext as DropApplication).settings
+    val reviewDay by settings.reviewDay.collectAsStateWithLifecycle()
+    val lastReview by settings.lastReviewAt.collectAsStateWithLifecycle()
+    val reviewDue = remember(reviewDay, lastReview, state?.now) {
+        WeeklyReview.isDue(lastReview, System.currentTimeMillis(), reviewDay, ZoneId.systemDefault())
+    }
 
     fun complete(id: Long) {
         vm.setCompleted(id, true)
@@ -207,6 +217,24 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
                 return@LazyColumn
             }
             item { TasksSection(s, actions, onComplete = ::complete, onReopen = { vm.setCompleted(it, false) }) }
+            if (reviewDue && CommandId.Review in actions.commands) {
+                item(key = "review") {
+                    Section(stringResource(R.string.review_title), subtitle = stringResource(R.string.review_card_body)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { actions.command(CommandId.Review) },
+                                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                                modifier = Modifier.testTag("review-start"),
+                            ) { Text(stringResource(R.string.review_start)) }
+                            TextButton(
+                                onClick = { settings.recordReview(System.currentTimeMillis()) },
+                                colors = accentTextButtonColors(),
+                                modifier = Modifier.testTag("review-skip"),
+                            ) { Text(stringResource(R.string.review_skip)) }
+                        }
+                    }
+                }
+            }
             for (section in dashboardSections(personalization)) {
                 when (section) {
                     DashboardSection.Daily -> item(key = "daily") { DailySection(s.daily) }

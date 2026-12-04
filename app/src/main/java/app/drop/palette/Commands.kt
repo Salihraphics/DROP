@@ -28,6 +28,7 @@ val ENGLISH_KEYWORDS: Map<CommandId, List<String>> = mapOf(
     CommandId.Collections to listOf("collections", "smart collections", "filter", "rules", "saved search"),
     CommandId.Health to listOf("health", "knowledge health", "broken links", "duplicates", "check"),
     CommandId.Portability to listOf("export", "import", "markdown", "pdf", "archive", "zip"),
+    CommandId.Review to listOf("weekly review", "review", "tidy", "inbox", "week"),
 )
 
 /**

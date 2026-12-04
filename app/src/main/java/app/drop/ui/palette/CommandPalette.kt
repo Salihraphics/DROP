@@ -97,6 +97,7 @@ private val TEXT: Map<CommandId, CommandText> = mapOf(
     CommandId.Collections to CommandText(R.string.collections_title, R.string.cmd_collections_keywords),
     CommandId.Health to CommandText(R.string.health_title, R.string.cmd_health_keywords),
     CommandId.Portability to CommandText(R.string.portability_title, R.string.cmd_portability_keywords),
+    CommandId.Review to CommandText(R.string.review_title, R.string.cmd_review_keywords),
 )
 
 fun CommandId.icon(): ImageVector = when (this) {
@@ -118,6 +119,7 @@ fun CommandId.icon(): ImageVector = when (this) {
     CommandId.Collections -> FormatIcons.Filter
     CommandId.Health -> FormatIcons.Health
     CommandId.Portability -> FormatIcons.Export
+    CommandId.Review -> Icons.Filled.CheckCircle
 }
 
 /** Every command in the phone's language, with its local and English keywords. */

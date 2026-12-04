@@ -192,4 +192,12 @@
         <item quantity="one">%d backup</item>
         <item quantity="other">%d backups</item>
     </plurals>
+    <plurals name="review_notes_written">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
+    <plurals name="review_tasks_done">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
 </resources>

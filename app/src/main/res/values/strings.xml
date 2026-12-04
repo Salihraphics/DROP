@@ -983,4 +983,23 @@
     <string name="auto_backup_tip">Only files DROP named itself (drop-auto-…) are ever removed. A folder on an SD card, or one a sync app copies elsewhere, keeps your notes safe even if this phone is lost. Attachments aren’t included; use Import &amp; export → Portable archive for those.</string>
     <string name="auto_backup_problem_folder">The last automatic backup failed: DROP can’t reach the folder any more. Choose it again with Change folder.</string>
     <string name="auto_backup_problem_write">The last automatic backup failed: the file couldn’t be written. The storage may be full.</string>
+    <string name="review_title">Weekly review</string>
+    <string name="cmd_review_keywords">weekly review, review, tidy, week</string>
+    <string name="review_summary">In the last 7 days you wrote %1$s and finished %2$s.</string>
+    <string name="review_all_clear">All tidy: no open tasks and no loose notes from this week.</string>
+    <string name="review_tasks">Open tasks (%1$d)</string>
+    <string name="review_tasks_body">Oldest first. Finish, file, drop, or keep each one.</string>
+    <string name="review_loose">This week’s notes without a project (%1$d)</string>
+    <string name="review_loose_body">Put them where you’ll find them again, or let them go.</string>
+    <string name="review_complete">Done</string>
+    <string name="review_to_project">Add to project</string>
+    <string name="review_trash">Trash</string>
+    <string name="review_keep">Keep</string>
+    <string name="review_finish">Finish review</string>
+    <string name="review_completed">Task completed</string>
+    <string name="review_added_to_project">Added to the project</string>
+    <string name="review_card_body">A few minutes to finish old tasks and file this week’s notes.</string>
+    <string name="review_start">Start</string>
+    <string name="review_skip">Not this week</string>
+    <string name="review_settings_body">Home offers the weekly review from this day on, until you do it or skip it. Open it any time from the spaces menu or the command palette.</string>
 </resources>

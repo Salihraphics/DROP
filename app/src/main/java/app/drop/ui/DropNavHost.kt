@@ -53,6 +53,8 @@ import app.drop.ui.paper.PaperScreen
 import app.drop.ui.paper.PaperViewModel
 import app.drop.ui.portability.PORTABILITY_TAG
 import app.drop.ui.portability.PortabilityScreen
+import app.drop.ui.review.REVIEW_TAG
+import app.drop.ui.review.ReviewScreen
 import app.drop.ui.settings.SettingsScreen
 import app.drop.ui.spaces.CanvasListScreen
 import app.drop.ui.spaces.CanvasScreen
@@ -93,13 +95,13 @@ private const val KEY_PENDING_FILTER = "pendingFilter"
 private const val KEY_PENDING_SEARCH = "pendingSearch"
 
 /** The spaces rebuilt so far; the others join the spaces menu as they return. */
-private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, CommandId.Templates)
+private val AVAILABLE_SPACES = setOf(CommandId.Projects, CommandId.Canvas, CommandId.Templates, CommandId.Portability, CommandId.Review)
 
 /** The commands rebuilt so far; the others join the command palette as they return. */
 private val AVAILABLE_COMMANDS = AVAILABLE_SPACES + setOf(
     CommandId.NewNote, CommandId.NewTask, CommandId.Search, CommandId.ShowAll, CommandId.ShowTasks,
     CommandId.ShowLinks, CommandId.ShowPinned, CommandId.Trash, CommandId.Settings, CommandId.NewFromTemplate,
-    CommandId.Vault, CommandId.PaperCapture, CommandId.VoiceDump, CommandId.Portability,
+    CommandId.Vault, CommandId.PaperCapture, CommandId.VoiceDump, CommandId.Portability, CommandId.Review,
 )
 
 /** Opens the Library, optionally with a filter or with search open, as 0.10.0 did. */
@@ -129,6 +131,7 @@ private fun NavHostController.runCommand(id: CommandId) {
         CommandId.PaperCapture -> navigate("paper")
         CommandId.VoiceDump -> navigate("voice")
         CommandId.Portability -> navigate(PORTABILITY_TAG)
+        CommandId.Review -> navigate(REVIEW_TAG)
         else -> Unit
     }
 }
@@ -251,6 +254,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                         onOpenPortability = { nav.navigate(PORTABILITY_TAG) },
                     )
                 }
+                composable(REVIEW_TAG) { ReviewScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(PORTABILITY_TAG) { PortabilityScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(
                     ROUTE_PAPER,

@@ -7,6 +7,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -74,7 +79,9 @@ import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
 import app.drop.ui.theme.destructiveTextButtonColors
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.TextStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,6 +278,12 @@ fun SettingsScreen(
                 }
             }
 
+            Section(stringResource(R.string.review_title)) {
+                val reviewDay by settings.reviewDay.collectAsStateWithLifecycle()
+                Text(stringResource(R.string.review_settings_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                ReviewDayChips(reviewDay, settings::setReviewDay)
+            }
+
             Section(stringResource(R.string.settings_history)) {
                 val count by app.history.observeCount().collectAsStateWithLifecycle(initialValue = 0)
                 val chars by app.history.observeStoredChars().collectAsStateWithLifecycle(initialValue = 0L)
@@ -356,6 +369,24 @@ internal fun <T> Options(values: List<T>, selected: T, label: @Composable (T) ->
                 RadioButton(selected = value == selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = c.accentContent, unselectedColor = c.textSecondary))
                 Text(label(value), modifier = Modifier.padding(start = 12.dp), color = c.textPrimary)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReviewDayChips(selected: Int, onSelect: (Int) -> Unit) {
+    val c = DropTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (day in 1..7) {
+            FilterChip(
+                selected = day == selected,
+                onClick = { onSelect(day) },
+                label = { Text(DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, locale)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.accent, selectedLabelColor = c.onAccent, labelColor = c.textPrimary),
+                modifier = Modifier.testTag("review-day-$day"),
+            )
         }
     }
 }

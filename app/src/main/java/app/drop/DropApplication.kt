@@ -26,6 +26,7 @@ import app.drop.portability.Portability
 import app.drop.resurface.AndroidAlarmScheduler
 import app.drop.resurface.AndroidResurfaceNotifier
 import app.drop.resurface.Resurfacer
+import app.drop.review.WeeklyReview
 import app.drop.templates.TemplateStore
 import app.drop.ui.notes.BulkActions
 import app.drop.vault.VaultDatabase
@@ -59,6 +60,7 @@ class DropApplication : Application() {
     val autoBackup: AutoBackup by lazy {
         AutoBackup(settings, backups, documents, { TreeFolder.open(this, it) }, { versionName })
     }
+    val review: WeeklyReview by lazy { WeeklyReview(database) }
     val bulk: BulkActions by lazy { BulkActions(database, onTrashed = { resurfacer.onTrashed(it) }) }
     val ocr: OcrQueue by lazy {
         OcrQueue(database.attachmentDao(), attachments.store, { TesseractOcrEngine(this) }, AndroidPageRenderer(), appScope)

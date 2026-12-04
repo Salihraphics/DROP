@@ -147,7 +147,7 @@ fun SelectionTopBar(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BulkProjectDialog(count: Int, onAdd: (projectId: Long?, newName: String?) -> Unit, onRemove: (Long) -> Unit, onDismiss: () -> Unit) {
+fun BulkProjectDialog(count: Int, onAdd: (projectId: Long?, newName: String?) -> Unit, onRemove: (Long) -> Unit, onDismiss: () -> Unit, allowRemove: Boolean = true) {
     val c = DropTheme.colors
     val app = LocalContext.current.applicationContext as DropApplication
     val projects by remember { app.database.projectDao().observeAll() }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -169,7 +169,7 @@ fun BulkProjectDialog(count: Int, onAdd: (projectId: Long?, newName: String?) ->
         title = { Text(pluralStringResource(R.plurals.bulk_project_title, count, count), color = c.textPrimary) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (allowRemove) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !remove, onClick = { remove = false }, label = { Text(stringResource(R.string.bulk_project_add)) }, colors = chip)
                     FilterChip(selected = remove, onClick = { remove = true }, label = { Text(stringResource(R.string.bulk_project_remove)) }, colors = chip)
                 }

@@ -92,4 +92,20 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE deleted_at IS NOT NULL")
     suspend fun emptyTrash()
+
+    /** Notes (not tasks) written since [since] that aren't in any project yet: the weekly review's "loose" notes. */
+    @Query(
+        "SELECT * FROM notes WHERE deleted_at IS NULL AND is_task = 0 AND created_at >= :since " +
+            "AND NOT EXISTS (SELECT 1 FROM project_items i WHERE i.note_id = notes.id) ORDER BY created_at DESC, id DESC LIMIT :limit",
+    )
+    suspend fun looseSince(since: Long, limit: Int): List<Note>
+
+    @Query("SELECT * FROM notes WHERE deleted_at IS NULL AND is_task = 1 AND completed_at IS NULL ORDER BY created_at ASC, id ASC LIMIT :limit")
+    suspend fun openTasksOldestFirst(limit: Int): List<Note>
+
+    @Query("SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL AND created_at >= :since")
+    suspend fun countCreatedSince(since: Long): Int
+
+    @Query("SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL AND is_task = 1 AND completed_at >= :since")
+    suspend fun countCompletedSince(since: Long): Int
 }

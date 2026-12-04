@@ -23,4 +23,7 @@ enum class CommandId {
     Collections,
     Health,
     Portability,
+
+    /** New in 0.11: not in 0.10.0. */
+    Review,
 }

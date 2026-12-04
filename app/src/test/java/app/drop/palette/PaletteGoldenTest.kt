@@ -16,7 +16,8 @@ class PaletteGoldenTest {
 
     private fun commands(lang: Int): List<Command> {
         val labels = if (lang == 0) labelsEn else labelsTr
-        return CommandId.entries.mapIndexed { i, id ->
+        // 0.10.0 had the first 21 commands; later ones (Weekly review) are new and not part of the recording.
+        return CommandId.entries.take(labelsEn.size).mapIndexed { i, id ->
             val kw = ENGLISH_KEYWORDS.getValue(id).toMutableList()
             if (lang == 1) kw.add(labels[i].lowercase(Locale.forLanguageTag("tr")))
             Command(id, labels[i], kw)
@@ -36,6 +37,6 @@ class PaletteGoldenTest {
             found += expected.size
         }
         assertTrue(found > 400)
-        assertEquals(CommandId.entries.size, filterCommands(commands(0), "   ").size)
+        assertEquals(labelsEn.size, filterCommands(commands(0), "   ").size)
     }
 }
