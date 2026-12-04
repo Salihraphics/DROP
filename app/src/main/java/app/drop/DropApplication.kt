@@ -63,6 +63,8 @@ class DropApplication : Application() {
     val review: WeeklyReview by lazy { WeeklyReview(database) }
     val metadata: app.drop.meta.Metadata by lazy { app.drop.meta.Metadata(database) }
     val collections: app.drop.collections.CollectionsRepository by lazy { app.drop.collections.CollectionsRepository(database) }
+    val health: app.drop.health.HealthRepository by lazy { app.drop.health.HealthRepository(database) }
+    val healthDismissals: app.drop.health.HealthDismissals by lazy { app.drop.health.HealthDismissals(this) }
     val bulk: BulkActions by lazy { BulkActions(database, onTrashed = { resurfacer.onTrashed(it) }) }
     val ocr: OcrQueue by lazy {
         OcrQueue(database.attachmentDao(), attachments.store, { TesseractOcrEngine(this) }, AndroidPageRenderer(), appScope)
