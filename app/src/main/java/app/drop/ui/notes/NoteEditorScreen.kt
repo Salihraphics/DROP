@@ -60,6 +60,7 @@ import app.drop.R
 import app.drop.data.Note
 import app.drop.data.Project
 import app.drop.data.ProjectItem
+import app.drop.links.WikiLinks
 import app.drop.ui.attach.AttachmentList
 import app.drop.ui.budget.NoteTotalsPanel
 import app.drop.ui.echo.RelatedNotesSection
@@ -73,6 +74,8 @@ import app.drop.ui.richtext.FormattingToolbar
 import app.drop.ui.richtext.LinkBar
 import app.drop.ui.richtext.LinkDialog
 import app.drop.ui.richtext.RichTextField
+import app.drop.ui.spaces.ConnectedNotesSection
+import app.drop.ui.spaces.NotePicker
 import app.drop.ui.spaces.ProjectMembershipDialog
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
@@ -108,6 +111,7 @@ fun NoteEditorScreen(
     var projectsOpen by rememberSaveable { mutableStateOf(false) }
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var metaOpen by rememberSaveable { mutableStateOf(false) }
+    var linkPickerOpen by rememberSaveable { mutableStateOf(false) }
     val restoredMessage = stringResource(R.string.history_restored)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -180,6 +184,9 @@ fun NoteEditorScreen(
                             Item(stringResource(R.string.projects_action), ActionIcons.Spaces, "note-projects") { projectsOpen = true }
                         }
                         if (noteId != null) {
+                            Item(stringResource(R.string.links_action), ActionIcons.Link, "link-to-note") { linkPickerOpen = true }
+                        }
+                        if (noteId != null) {
                             Item(stringResource(R.string.meta_title), FormatIcons.Label, "note-metadata") { metaOpen = true }
                         }
                         if (noteId != null) {
@@ -247,6 +254,7 @@ fun NoteEditorScreen(
                     },
                 )
             }
+            vm.noteId?.let { id -> MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true }) }
             Spacer(Modifier.padding(top = 12.dp))
             RichTextField(
                 model = vm.editor,
@@ -256,8 +264,8 @@ fun NoteEditorScreen(
             )
             NoteTotalsPanel(vm.body)
             vm.noteId?.let { id ->
-                MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true })
                 NoteAttachments(id, onOpenAttachment)
+                ConnectedNotesSection(id, vm.editedAt, onOpenNote)
                 RelatedNotesSection(id, onOpenNote)
             }
             Spacer(Modifier.padding(bottom = 96.dp))
@@ -266,6 +274,28 @@ fun NoteEditorScreen(
     if (linkDialog) LinkDialog(vm.editor, onDismiss = { linkDialog = false })
     val noteId = vm.noteId
     if (projectsOpen && noteId != null) NoteProjectsDialog(noteId, onDismiss = { projectsOpen = false })
+    if (linkPickerOpen && noteId != null) {
+        val active by remember { editorApp.database.noteDao().observeActive() }.collectAsStateWithLifecycle(initialValue = emptyList())
+        NotePicker(
+            title = stringResource(R.string.links_pick),
+            notes = active,
+            multiple = false,
+            exclude = setOf(noteId),
+            onPick = { ids ->
+                linkPickerOpen = false
+                val target = active.firstOrNull { it.id == ids.single() } ?: return@NotePicker
+                val label = WikiLinks.cleanLabel(cardTitle(target))
+                if (label.isBlank()) return@NotePicker
+                vm.appendWikiLink(label)
+                // The link points at the picked note even when another note has the same title.
+                scope.launch {
+                    vm.save()
+                    editorApp.links.choose(noteId, label, target.id)
+                }
+            },
+            onDismiss = { linkPickerOpen = false },
+        )
+    }
     if (metaOpen && noteId != null) MetadataSheet(editorApp.metadata, noteId, vm.title, onDismiss = { metaOpen = false })
     exporting?.let { ExportNoteDialog(it, exporter, onDismiss = { exporting = null }) }
     if (historyOpen && noteId != null) {
