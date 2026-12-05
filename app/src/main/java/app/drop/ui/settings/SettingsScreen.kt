@@ -70,8 +70,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
 import app.drop.data.BackupError
+import app.drop.data.ExperienceStyle
+import app.drop.data.Familiarity
 import app.drop.data.NoteFont
 import app.drop.data.ThemeMode
+import app.drop.data.UseCase
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.notes.rememberTimestampFormatter
 import app.drop.ui.theme.DropLogoTile
@@ -84,13 +87,16 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit = {},
     onOpenResurface: () -> Unit = {},
     onOpenPortability: () -> Unit = {},
+    onEditPersonalization: () -> Unit = {},
+    onShowIntro: () -> Unit = {},
+    onShowWhatsNew: (() -> Unit)? = null,
     vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val c = DropTheme.colors
     val app = LocalContext.current.applicationContext as DropApplication
@@ -174,6 +180,55 @@ fun SettingsScreen(
                     tag = { "note-font-${it.name}" },
                     onSelect = settings::setNoteFont,
                 )
+            }
+
+            Section(stringResource(R.string.settings_personal)) {
+                val personal by settings.personalization.collectAsStateWithLifecycle()
+                val chosen = buildList {
+                    listOf(
+                        UseCase.Notes to R.string.use_notes, UseCase.Tasks to R.string.use_tasks, UseCase.Study to R.string.use_study,
+                        UseCase.Projects to R.string.use_projects, UseCase.Research to R.string.use_research,
+                    ).forEach { (u, label) -> if (u in personal.useCases) add(stringResource(label)) }
+                    personal.style?.let {
+                        add(
+                            stringResource(
+                                when (it) {
+                                    ExperienceStyle.Simple -> R.string.style_simple
+                                    ExperienceStyle.Organized -> R.string.style_organized
+                                    ExperienceStyle.Explore -> R.string.style_explore
+                                },
+                            ),
+                        )
+                    }
+                    personal.familiarity?.let {
+                        add(
+                            stringResource(
+                                when (it) {
+                                    Familiarity.New -> R.string.fam_new
+                                    Familiarity.Regular -> R.string.fam_regular
+                                    Familiarity.Experienced -> R.string.fam_experienced
+                                },
+                            ),
+                        )
+                    }
+                    val more = personal.extras().size
+                    if (more > 0) add(pluralStringResource(R.plurals.settings_personal_more, more, more))
+                }
+                Text(
+                    if (chosen.isEmpty()) stringResource(R.string.settings_personal_none) else chosen.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textPrimary,
+                    modifier = Modifier.testTag("personal-summary"),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.settings_personal_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onEditPersonalization,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
+                    border = BorderStroke(1.dp, c.border),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("edit-personalization"),
+                ) { Text(stringResource(R.string.settings_personal_edit)) }
             }
 
             Section(stringResource(R.string.settings_vault)) {
@@ -353,6 +408,16 @@ fun SettingsScreen(
                     }
                 }
                 Text(stringResource(R.string.about_description), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onShowWhatsNew != null) {
+                        TextButton(onClick = onShowWhatsNew, colors = accentTextButtonColors(), modifier = Modifier.heightIn(min = 48.dp).testTag("show-whats-new")) {
+                            Text(stringResource(R.string.settings_whatsnew, vm.appVersion))
+                        }
+                    }
+                    TextButton(onClick = onShowIntro, colors = accentTextButtonColors(), modifier = Modifier.heightIn(min = 48.dp).testTag("show-intro")) {
+                        Text(stringResource(R.string.settings_intro))
+                    }
+                }
             }
             Spacer(Modifier.height(24.dp))
         }

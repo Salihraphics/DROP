@@ -39,7 +39,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /** Holds DROP's services. Each is created on first use. */
-class DropApplication : Application() {
+open class DropApplication : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val database: DropDatabase by lazy { DropDatabase.create(this) }

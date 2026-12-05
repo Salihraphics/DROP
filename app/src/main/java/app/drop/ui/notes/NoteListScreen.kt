@@ -67,6 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
 import app.drop.data.Note
+import app.drop.meta.PropertyResult
+import app.drop.meta.PropertyType
 import app.drop.palette.CommandId
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.PinIcons
@@ -113,6 +115,8 @@ fun NoteListScreen(
     var menu by remember { mutableStateOf(false) }
     var confirmTrash by remember { mutableStateOf(false) }
     var bulkProject by rememberSaveable { mutableStateOf(false) }
+    var bulkProperty by rememberSaveable { mutableStateOf(false) }
+    var bulkPropertyError by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Which notes the open file picker is exporting; kept if Android recreates the screen meanwhile.
@@ -158,7 +162,10 @@ fun NoteListScreen(
                     onSelectAll = vm::selectAllVisible,
                     onPin = vm::setPinnedSelected,
                     onProject = { bulkProject = true },
-                    onProperty = null,
+                    onProperty = {
+                        bulkPropertyError = null
+                        bulkProperty = true
+                    },
                     onExport = {
                         exportIds = selection.toLongArray()
                         bulkExport("drop-selection-${LocalDate.now()}.zip")
@@ -315,6 +322,35 @@ fun NoteListScreen(
                 }
             },
             onDismiss = { bulkProject = false },
+        )
+    }
+    if (bulkProperty) {
+        val app = LocalContext.current.applicationContext as DropApplication
+        val res = LocalContext.current.resources
+        BulkPropertyDialog(
+            count = selection.size,
+            error = bulkPropertyError,
+            onSave = { name, type, value ->
+                val ids = selection.toList()
+                scope.launch {
+                    val (done, problem) = app.bulk.setProperty(ids, name, type, value)
+                    when (problem) {
+                        PropertyResult.InvalidName -> bulkPropertyError = res.getString(R.string.prop_invalid_name)
+                        PropertyResult.InvalidValue -> bulkPropertyError = res.getString(
+                            when (type) {
+                                PropertyType.Number -> R.string.prop_invalid_number
+                                PropertyType.Date -> R.string.bulk_property_date_invalid
+                                else -> R.string.prop_invalid_text
+                            },
+                        )
+                        else -> {
+                            bulkProperty = false
+                            snackbar.showSnackbar(res.getQuantityString(R.plurals.bulk_property_done, done, done))
+                        }
+                    }
+                }
+            },
+            onDismiss = { bulkProperty = false },
         )
     }
     if (confirmTrash) {

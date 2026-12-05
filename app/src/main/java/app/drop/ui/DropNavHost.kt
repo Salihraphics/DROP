@@ -1,12 +1,15 @@
 package app.drop.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
@@ -22,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +43,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.data.Note
+import app.drop.experience.ReleaseNotesCatalog
+import app.drop.experience.StartupScreen
+import app.drop.experience.startupScreen
 import app.drop.palette.CommandId
 import app.drop.ui.attach.AttachmentScreen
 import app.drop.ui.attach.AttachmentViewModel
@@ -56,6 +64,14 @@ import app.drop.ui.notes.HomeFilter
 import app.drop.ui.notes.NoteEditorScreen
 import app.drop.ui.notes.NoteEditorViewModel
 import app.drop.ui.notes.NoteListScreen
+import app.drop.ui.onboarding.INTRO_TAG
+import app.drop.ui.onboarding.IntroPages
+import app.drop.ui.onboarding.OnboardingFlow
+import app.drop.ui.onboarding.PERSONALIZE_TAG
+import app.drop.ui.onboarding.PersonalizeQuestions
+import app.drop.ui.onboarding.WHATS_NEW_TAG
+import app.drop.ui.onboarding.WhatsNewCard
+import app.drop.ui.onboarding.WhatsNewDialog
 import app.drop.ui.paper.PaperScreen
 import app.drop.ui.paper.PaperViewModel
 import app.drop.ui.portability.PORTABILITY_TAG
@@ -197,6 +213,21 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
         onStartActionHandled()
     }
 
+    val settings = app.settings
+    val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
+    val releaseNotesSeen by settings.releaseNotesSeen.collectAsStateWithLifecycle()
+    val personalization by settings.personalization.collectAsStateWithLifecycle()
+    // Opened from a shortcut, a share or a notification: go straight there and introduce DROP next time.
+    val deferIntro = rememberSaveable { startAction != null }
+    val startup = startupScreen(onboardingDone, releaseNotesSeen, app.versionName)
+    if (startup == StartupScreen.Onboarding && !deferIntro) {
+        OnboardingFlow(personalization) { answers ->
+            settings.setPersonalization(answers)
+            settings.completeOnboarding(app.versionName)
+        }
+        return
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             NavHost(nav, startDestination = ROUTE_DASHBOARD, modifier = Modifier.weight(1f)) {
@@ -218,6 +249,10 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                                 commands = AVAILABLE_COMMANDS,
                                 openResurface = { nav.navigate(RESURFACE_TAG) },
                                 openDaily = { nav.navigate(DAILY_TAG) },
+                                saveLink = { url ->
+                                    val now = System.currentTimeMillis()
+                                    app.database.noteDao().insert(Note(title = "", body = url, createdAt = now, updatedAt = now).withDerivedFields())
+                                },
                             ),
                         )
                     }
@@ -274,7 +309,33 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                         onOpenVault = { nav.navigate(ROUTE_VAULT) },
                         onOpenResurface = { nav.navigate(RESURFACE_TAG) },
                         onOpenPortability = { nav.navigate(PORTABILITY_TAG) },
+                        onEditPersonalization = { nav.navigate(PERSONALIZE_TAG) },
+                        onShowIntro = { nav.navigate(INTRO_TAG) },
+                        onShowWhatsNew = if (ReleaseNotesCatalog.forVersion(app.versionName) != null) {
+                            { nav.navigate(WHATS_NEW_TAG) }
+                        } else {
+                            null
+                        },
                     )
+                }
+                composable(PERSONALIZE_TAG) {
+                    PersonalizeQuestions(
+                        initial = personalization,
+                        editing = true,
+                        onDone = { answers ->
+                            settings.setPersonalization(answers)
+                            nav.popBackStack()
+                        },
+                        onSkip = { nav.popBackStack() },
+                    )
+                }
+                composable(INTRO_TAG) { IntroPages(personalization, onDone = { nav.popBackStack() }, allowSkip = false) }
+                composable(WHATS_NEW_TAG) {
+                    Box(Modifier.fillMaxSize().background(c.background).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                        ReleaseNotesCatalog.forVersion(app.versionName)?.let { notes ->
+                            WhatsNewCard(notes, onDismiss = { nav.popBackStack() }, modifier = Modifier.padding(20.dp).widthIn(max = 520.dp))
+                        }
+                    }
                 }
                 composable(REVIEW_TAG) { ReviewScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
                 composable(PORTABILITY_TAG) { PortabilityScreen(onBack = { nav.popBackStack() }, onOpenNote = { nav.openEditor(it) }) }
@@ -395,6 +456,9 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
             if (route == ROUTE_DASHBOARD || route == ROUTE_NOTES) SectionBar(route) { nav.showSection(it) }
         }
         DropSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))
+    }
+    if (startup is StartupScreen.WhatsNew && !deferIntro) {
+        WhatsNewDialog(startup.notes) { settings.markReleaseNotesSeen(app.versionName) }
     }
 }
 

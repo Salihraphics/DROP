@@ -1,6 +1,9 @@
 package app.drop.ui.home
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,13 +73,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.data.Links
 import app.drop.data.Note
 import app.drop.data.ProjectSummary
 import app.drop.data.TaskWithTime
 import app.drop.experience.Capture as CaptureKind
 import app.drop.experience.DashboardSection
+import app.drop.experience.Tip
 import app.drop.experience.captureOrder
 import app.drop.experience.dashboardSections
+import app.drop.experience.nextTip
 import app.drop.palette.CommandId
 import app.drop.resurface.ResurfaceTime
 import app.drop.review.WeeklyReview
@@ -121,6 +127,8 @@ data class DashboardActions(
     val commands: Set<CommandId> = emptySet(),
     val openResurface: () -> Unit = {},
     val openDaily: () -> Unit = {},
+    /** Saves a link as a new note and returns its id. */
+    val saveLink: suspend (String) -> Long = { -1L },
 )
 
 @Composable
@@ -130,11 +138,13 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val noLinkMessage = stringResource(R.string.dashboard_no_link)
     val formatter = rememberTimestampFormatter()
     val echo by vm.echo.collectAsStateWithLifecycle()
     val personalization by (context.applicationContext as DropApplication).settings.personalization.collectAsStateWithLifecycle()
     val echoHidden = stringResource(R.string.echo_dismissed)
     val settings = (context.applicationContext as DropApplication).settings
+    val dismissedHints by settings.dismissedHints.collectAsStateWithLifecycle()
     val reviewDay by settings.reviewDay.collectAsStateWithLifecycle()
     val lastReview by settings.lastReviewAt.collectAsStateWithLifecycle()
     val reviewDue = remember(reviewDay, lastReview, state?.now) {
@@ -211,10 +221,26 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
                             CaptureKind.Voice -> if (CommandId.VoiceDump in actions.commands) {
                                 item { Capture(ActionIcons.Mic, R.string.dashboard_capture_voice, "capture-voice") { actions.command(CommandId.VoiceDump) } }
                             }
-                            CaptureKind.Link -> Unit
+                            CaptureKind.Link -> item {
+                                Capture(ActionIcons.Link, R.string.dashboard_capture_link, "capture-link") {
+                                    // The link on the clipboard becomes a note; without one, an empty note to paste into.
+                                    val url = clipboardText(context)?.let { Links.find(it) }
+                                    if (url != null) {
+                                        scope.launch { actions.openNote(actions.saveLink(url)) }
+                                    } else {
+                                        actions.newItem(false)
+                                        Toast.makeText(context, noLinkMessage, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
                         }
                     }
                 }
+            }
+            // One tip at a time, chosen by the answers; never while the library is still empty.
+            val tip = if (s.isFirstUse) null else nextTip(personalization, dismissedHints)
+            if (tip != null) {
+                item(key = "tip-${tip.id}") { TipCard(tip) { settings.dismissHint(tip.id) } }
             }
             if (s.dueReminders > 0) {
                 item(key = "due") { DueBanner(s.dueReminders, actions.openResurface) }
@@ -521,3 +547,30 @@ private fun DailySection(day: DailySummary, onOpen: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun TipCard(tip: Tip, onDismiss: () -> Unit) {
+    val c = DropTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("tip-${tip.id}"),
+        shape = RoundedCornerShape(16.dp),
+        color = c.accentSubtle,
+        border = BorderStroke(1.dp, c.border),
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp)) {
+            Text(stringResource(R.string.tip_label), color = c.textSecondary, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(tip.text), modifier = Modifier.padding(end = 12.dp), color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("tip-dismiss"), colors = accentTextButtonColors()) {
+                    Text(stringResource(R.string.tip_dismiss))
+                }
+            }
+        }
+    }
+}
+
+private fun clipboardText(context: Context): String? = runCatching {
+    val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }
+    clip?.getItemAt(0)?.coerceToText(context)?.toString()
+}.getOrNull()

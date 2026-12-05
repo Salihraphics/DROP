@@ -47,6 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.meta.PropertyType
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.FormatIcons
 import app.drop.ui.icons.PinIcons
@@ -57,6 +58,8 @@ import app.drop.ui.theme.destructiveTextButtonColors
 import app.drop.ui.theme.dropTextFieldColors
 
 const val SELECTION_COUNT_TAG = "selection_count"
+const val BULK_PROP_NAME_TAG = "bulk_prop_name"
+const val BULK_PROP_VALUE_TAG = "bulk_prop_value"
 
 /**
  * The Library's bar while notes are selected. Property and export actions are offered only
@@ -122,6 +125,7 @@ fun SelectionTopBar(
                                 more = false
                                 onProperty()
                             },
+                            modifier = Modifier.testTag("bulk-property"),
                         )
                     }
                     if (onExport != null) {
@@ -191,6 +195,67 @@ fun BulkProjectDialog(count: Int, onAdd: (projectId: Long?, newName: String?) ->
                         singleLine = true,
                         colors = dropTextFieldColors(),
                     )
+                }
+            }
+        },
+        containerColor = c.surfaceElevated,
+    )
+}
+
+/** Sets one property on every selected note; [error] is the reason the last attempt was refused. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BulkPropertyDialog(count: Int, error: String?, onSave: (name: String, type: PropertyType, value: String) -> Unit, onDismiss: () -> Unit) {
+    val c = DropTheme.colors
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(PropertyType.Text) }
+    var value by rememberSaveable { mutableStateOf("") }
+    val chip = FilterChipDefaults.filterChipColors(labelColor = c.textPrimary, selectedContainerColor = c.accentSubtle, selectedLabelColor = c.textPrimary)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = DialogWidth,
+        confirmButton = {
+            TextButton(onClick = { onSave(name, type, value) }, colors = accentTextButtonColors(), modifier = Modifier.testTag("bulk-prop-save")) {
+                Text(stringResource(R.string.link_dialog_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, colors = accentTextButtonColors()) { Text(stringResource(R.string.dialog_cancel)) } },
+        title = { Text(pluralStringResource(R.plurals.bulk_property_title, count, count), color = c.textPrimary) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.replace('\n', ' ') },
+                    modifier = Modifier.fillMaxWidth().testTag(BULK_PROP_NAME_TAG),
+                    label = { Text(stringResource(R.string.prop_name)) },
+                    singleLine = true,
+                    colors = dropTextFieldColors(),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PropertyType.entries.forEach { t ->
+                        FilterChip(
+                            selected = type == t,
+                            onClick = {
+                                type = t
+                                if (t == PropertyType.Boolean) value = "true"
+                            },
+                            label = { Text(stringResource(typeLabel(t))) },
+                            colors = chip,
+                            modifier = Modifier.testTag("bulk-prop-type-${t.id}"),
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    modifier = Modifier.fillMaxWidth().testTag(BULK_PROP_VALUE_TAG),
+                    label = { Text(stringResource(if (type == PropertyType.Date) R.string.bulk_property_date else R.string.prop_value)) },
+                    singleLine = true,
+                    colors = dropTextFieldColors(),
+                )
+                if (error != null) {
+                    Text(error, color = c.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("bulk-prop-error"))
                 }
             }
         },

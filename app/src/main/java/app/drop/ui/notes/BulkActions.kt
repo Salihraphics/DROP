@@ -4,6 +4,10 @@ import androidx.room.withTransaction
 import app.drop.data.DropDatabase
 import app.drop.data.Project
 import app.drop.data.ProjectItem
+import app.drop.meta.Metadata
+import app.drop.meta.Properties
+import app.drop.meta.PropertyResult
+import app.drop.meta.PropertyType
 
 /**
  * Changes to many notes at once. Each runs in one transaction: either every selected note
@@ -29,6 +33,22 @@ class BulkActions(
 
     suspend fun untrash(ids: List<Long>, at: Long) = database.withTransaction {
         ids.chunked(CHUNK).forEach { notes.untrashAll(it, at) }
+    }
+
+    /**
+     * Sets the property on every note, replacing one with the same name. A bad name or value is
+     * reported before anything changes; notes already at the property limit are skipped. Returns
+     * how many notes got it, and the problem if it was refused.
+     */
+    suspend fun setProperty(ids: List<Long>, name: String, type: PropertyType, value: String): Pair<Int, PropertyResult?> {
+        if (Properties.cleanName(name) == null) return 0 to PropertyResult.InvalidName
+        if (Properties.canonical(type, value) == null) return 0 to PropertyResult.InvalidValue
+        val metadata = Metadata(database)
+        var done = 0
+        database.withTransaction {
+            ids.forEach { if (metadata.setProperty(it, name, type, value) == PropertyResult.Saved) done++ }
+        }
+        return done to null
     }
 
     /** Adds the notes to a project, or to a new one called [newName]. */

@@ -418,7 +418,7 @@ private fun PropertyEditor(metadata: Metadata, noteId: Long, existing: NotePrope
     }
 }
 
-private fun typeLabel(type: PropertyType): Int = when (type) {
+internal fun typeLabel(type: PropertyType): Int = when (type) {
     PropertyType.Text -> R.string.prop_type_text
     PropertyType.Number -> R.string.prop_type_number
     PropertyType.Date -> R.string.prop_type_date
