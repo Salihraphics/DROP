@@ -15,8 +15,8 @@ class PortableRegexTest {
 
     /** Kotlin string literals passed to Regex(…), toRegex() or Pattern.compile(…). */
     private fun patterns(): List<Pair<String, String>> {
-        val call = Regex("""(?:Regex|Pattern\.compile)\(\s*("""+"\"\"\""+"""[\s\S]*?"""+"\"\"\""+"""|"(?:\\.|[^"\\])*")""")
-        val ext = Regex("""("(?:\\.|[^"\\])*"|"""+"\"\"\""+"""[\s\S]*?"""+"\"\"\""+""")\s*\.toRegex\(""")
+        val call = Regex("""(?:Regex|Pattern\.compile)\(\s*("""+"\"\"\""+"""[\s\S]*?"""+"\"\"\""+"""|"(?:\\.|[^"\\])*+")""")
+        val ext = Regex("""("(?:\\.|[^"\\])*+"|"""+"\"\"\""+"""[\s\S]*?"""+"\"\"\""+""")\s*\.toRegex\(""")
         return sourceRoot.walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
             val text = file.readText()
             (call.findAll(text) + ext.findAll(text)).mapNotNull { m -> literal(m.groupValues[1])?.let { file.name to it } }

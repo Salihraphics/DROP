@@ -69,7 +69,7 @@ Added at the owner's request after the parity work above. None of these replace 
 ## Release gates for 1.0.0
 
 - [ ] Every feature above is Done, with regression tests.
-- [ ] The 1.0 brief's fixes are made (empty export files, OCR, Voice Dump availability, and so on). Empty export files (P0.1), OCR quality and Voice Dump availability (P1.4) are done; Template Studio crashes and rich-text selection formatting still to check.
+- [ ] The 1.0 brief's fixes are made (empty export files, OCR, Voice Dump availability, and so on). Empty export files (P0.1), OCR quality and Voice Dump availability (P1.4) are done. Template Studio: 0.9.0's crash came from a regular expression Android's ICU refuses but the JVM accepts; every regular expression in the source is now checked the ICU way (`PortableRegexTest`) and every built-in template is previewed and used (`TemplatesUiTest`). Rich text: formatting from the bar changes only the selected text, checked through the editor down to what is saved (`SelectionFormattingUiTest`, plus `RichTextGoldenTest`). Still to try on a real phone.
 - [ ] A real 0.10.0 backup restores completely into the rebuilt app. (A backup written by 0.10.0's own code restores completely in `BackupTest`; a file exported on a phone has not been tried yet.)
 - [ ] Release signing decided and verified (the 0.10.0 key could not be recovered; see below).
 - [ ] Release build, lint and the full test suite pass.

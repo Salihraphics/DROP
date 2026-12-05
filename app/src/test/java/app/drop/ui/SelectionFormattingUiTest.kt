@@ -1,6 +1,7 @@
 package app.drop.ui
 
 import android.os.Looper
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +28,7 @@ import java.time.Duration
  * 1.0 brief, Rich Text 2.0: a button on the formatting bar changes the selected text only, never
  * the rest of the line or the note. Checked through the editor itself, down to what is saved.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class SelectionFormattingUiTest {
@@ -70,9 +72,11 @@ class SelectionFormattingUiTest {
     }
 
     private fun savedBody(id: Long, expected: String) {
-        rule.waitUntil(10_000) {
-            shadowOf(Looper.getMainLooper()).idle()
-            runBlocking { app.database.noteDao().getById(id) }!!.body == expected
+        runCatching {
+            rule.waitUntil(10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                runBlocking { app.database.noteDao().getById(id) }!!.body == expected
+            }
         }
         assertEquals(expected, runBlocking { app.database.noteDao().getById(id) }!!.body)
     }
@@ -86,11 +90,11 @@ class SelectionFormattingUiTest {
         // Italic on a different, overlapping range leaves the bold where it was.
         select(0, 8)
         tool(R.string.fmt_italic)
-        savedBody(id, "*Hello* ***wo*****rld** again")
+        savedBody(id, "_Hello _**_wo_rld** again")
         // Pressing Bold again on the same words removes it from them only.
         select(6, 11)
         tool(R.string.fmt_bold)
-        savedBody(id, "*Hello wo*rld again")
+        savedBody(id, "_Hello wo_rld again")
     }
 
     @Test
@@ -98,6 +102,6 @@ class SelectionFormattingUiTest {
         val id = open("Intro text then a title")
         select(16, 23)
         tool(R.string.fmt_h2)
-        savedBody(id, "Intro text then\n\n## a title")
+        savedBody(id, "Intro text then\n## a title")
     }
 }

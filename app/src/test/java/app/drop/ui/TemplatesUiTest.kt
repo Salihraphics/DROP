@@ -94,7 +94,8 @@ class TemplatesUiTest {
         openTemplates()
         val templates = BuiltInTemplates.all(rule.activity.resources)
         templates.forEach { t ->
-            waitForTag(TEMPLATES_TAG)
+            // Using a template leaves Template Studio; come back to it the usual way.
+            if (rule.onAllNodesWithTag(TEMPLATES_TAG).fetchSemanticsNodes().isEmpty()) openTemplates()
             rule.onNodeWithTag(TEMPLATES_TAG).performScrollToNode(hasText(t.name))
             rule.onNodeWithText(t.name).performClick()
             settle()
