@@ -102,7 +102,9 @@ import app.drop.ui.theme.DropLogoTile
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
 import app.drop.ui.theme.accentTextButtonColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -226,7 +228,10 @@ fun DashboardScreen(actions: DashboardActions, vm: DashboardViewModel = viewMode
                                     // The link on the clipboard becomes a note; without one, an empty note to paste into.
                                     val url = clipboardText(context)?.let { Links.find(it) }
                                     if (url != null) {
-                                        scope.launch { actions.openNote(actions.saveLink(url)) }
+                                        scope.launch {
+                                            val id = actions.saveLink(url)
+                                            withContext(Dispatchers.Main) { actions.openNote(id) }
+                                        }
                                     } else {
                                         actions.newItem(false)
                                         Toast.makeText(context, noLinkMessage, Toast.LENGTH_LONG).show()
