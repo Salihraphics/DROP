@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,6 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +46,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,13 +54,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -68,6 +83,10 @@ import app.drop.data.Project
 import app.drop.data.ProjectItem
 import app.drop.links.WikiLinks
 import app.drop.resurface.ResurfaceTime
+import app.drop.richtext.Heading
+import app.drop.richtext.Outline
+import app.drop.richtext.RichDoc
+import app.drop.richtext.TextStats
 import app.drop.ui.attach.AttachmentList
 import app.drop.ui.budget.NoteTotalsPanel
 import app.drop.ui.echo.RelatedNotesSection
@@ -83,6 +102,7 @@ import app.drop.ui.resurface.formatResurfaceTime
 import app.drop.ui.richtext.FormattingToolbar
 import app.drop.ui.richtext.LinkBar
 import app.drop.ui.richtext.LinkDialog
+import app.drop.ui.richtext.PrefixMapping
 import app.drop.ui.richtext.RichTextField
 import app.drop.ui.spaces.ConnectedNotesSection
 import app.drop.ui.spaces.NotePicker
@@ -125,6 +145,14 @@ fun NoteEditorScreen(
     var metaOpen by rememberSaveable { mutableStateOf(false) }
     var linkPickerOpen by rememberSaveable { mutableStateOf(false) }
     var resurfaceOpen by rememberSaveable { mutableStateOf(false) }
+    var focusMode by rememberSaveable { mutableStateOf(false) }
+    var outlineOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = focusMode) { focusMode = false }
+    val scroll = rememberScrollState()
+    val bodyFocus = remember { FocusRequester() }
+    var bodyTop by remember { mutableFloatStateOf(0f) }
+    var bodyLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val density = LocalDensity.current
     val restoredMessage = stringResource(R.string.history_restored)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -153,8 +181,14 @@ fun NoteEditorScreen(
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background, titleContentColor = c.textPrimary),
                 navigationIcon = {
-                    IconButton(onClick = { vm.saveAndClose() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.note_back), tint = c.textPrimary)
+                    if (focusMode) {
+                        IconButton(onClick = { focusMode = false }, modifier = Modifier.testTag(FOCUS_EXIT_TAG)) {
+                            Icon(FormatIcons.FullscreenExit, contentDescription = stringResource(R.string.fw_exit), tint = c.textPrimary)
+                        }
+                    } else {
+                        IconButton(onClick = { vm.saveAndClose() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.note_back), tint = c.textPrimary)
+                        }
                     }
                 },
                 title = {
@@ -166,6 +200,11 @@ fun NoteEditorScreen(
                     Text(status, style = MaterialTheme.typography.labelMedium, color = c.textSecondary, modifier = Modifier.testTag("save-state"))
                 },
                 actions = {
+                    if (focusMode) {
+                        IconButton(onClick = { outlineOpen = true }, modifier = Modifier.testTag("focus_outline")) {
+                            Icon(FormatIcons.Outline, contentDescription = stringResource(R.string.fw_outline), tint = c.textPrimary)
+                        }
+                    }
                     IconButton(onClick = { vm.onPinnedChange(!vm.pinned) }, modifier = Modifier.testTag("pin")) {
                         Icon(
                             if (vm.pinned) PinIcons.Filled else PinIcons.Outlined,
@@ -234,6 +273,9 @@ fun NoteEditorScreen(
                                 }
                             }
                         }
+                        if (!focusMode) {
+                            Item(stringResource(R.string.fw_enter), FormatIcons.Fullscreen, "focus-writer") { focusMode = true }
+                        }
                         Item(stringResource(R.string.note_move_to_trash), Icons.Outlined.Delete, "move-to-trash") { vm.moveToTrash() }
                     }
                 },
@@ -246,12 +288,15 @@ fun NoteEditorScreen(
             }
         },
     ) { padding ->
+        // Focus Writer keeps lines to a comfortable width and hides everything but the words.
+        Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .weight(1f)
+                .widthIn(max = if (focusMode) 720.dp else Dp.Infinity)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = if (focusMode) 28.dp else 20.dp, vertical = 8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (vm.isTask) {
@@ -279,9 +324,9 @@ fun NoteEditorScreen(
                     },
                 )
             }
-            vm.noteId?.let { id -> MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true }) }
+            if (!focusMode) vm.noteId?.let { id -> MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true }) }
             // Only a time still to come is shown; a reminder that already fired waits in Resurface.
-            reminder?.takeIf { it.firedAt == null }?.let { ResurfaceTime.parse(it.localTime) }?.let { at ->
+            reminder?.takeIf { it.firedAt == null && !focusMode }?.let { ResurfaceTime.parse(it.localTime) }?.let { at ->
                 Spacer(Modifier.padding(top = 12.dp))
                 ResurfaceChip(at, onClick = { resurfaceOpen = true })
             }
@@ -290,16 +335,41 @@ fun NoteEditorScreen(
                 model = vm.editor,
                 textStyle = noteTextStyle(MaterialTheme.typography.bodyLarge),
                 placeholder = stringResource(if (vm.isTask) R.string.task_body_hint else R.string.note_body_hint),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(bodyFocus)
+                    .onGloballyPositioned { bodyTop = it.positionInParent().y },
+                onTextLayout = { bodyLayout = it },
             )
-            NoteTotalsPanel(vm.body)
-            vm.noteId?.let { id ->
-                NoteAttachments(id, onOpenAttachment)
-                ConnectedNotesSection(id, vm.editedAt, onOpenNote)
-                RelatedNotesSection(id, onOpenNote)
+            if (!focusMode) {
+                NoteTotalsPanel(vm.body)
+                vm.noteId?.let { id ->
+                    NoteAttachments(id, onOpenAttachment)
+                    ConnectedNotesSection(id, vm.editedAt, onOpenNote)
+                    RelatedNotesSection(id, onOpenNote)
+                }
             }
             Spacer(Modifier.padding(bottom = 96.dp))
         }
+        if (focusMode) FocusStats(vm.body)
+        }
+    }
+    if (outlineOpen) {
+        OutlineDialog(
+            vm.editor.doc,
+            onDismiss = { outlineOpen = false },
+            onJump = { heading ->
+                outlineOpen = false
+                vm.editor.moveCursor(heading.offset)
+                runCatching { bodyFocus.requestFocus() }
+                bodyLayout?.let { layout ->
+                    val shown = PrefixMapping.of(vm.editor.doc).originalToTransformed(heading.offset).coerceAtMost(layout.layoutInput.text.length)
+                    val margin = with(density) { 24.dp.toPx() }
+                    val target = (bodyTop + layout.getLineTop(layout.getLineForOffset(shown)) - margin).toInt().coerceAtLeast(0)
+                    scope.launch { scroll.animateScrollTo(target) }
+                }
+            },
+        )
     }
     if (linkDialog) LinkDialog(vm.editor, onDismiss = { linkDialog = false })
     val noteId = vm.noteId
@@ -403,3 +473,73 @@ private fun NoteProjectsDialog(noteId: Long, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
     )
 }
+
+const val FOCUS_EXIT_TAG = "focus_exit"
+const val STATS_TAG = "focus_stats"
+
+/** Words, characters and reading time of the note's text, with how they are counted. */
+@Composable
+private fun FocusStats(text: String) {
+    val c = DropTheme.colors
+    val stats = remember(text) { TextStats.of(text) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    val res = LocalContext.current.resources
+    val line = listOf(
+        res.getQuantityString(R.plurals.fw_words, stats.words, stats.words),
+        res.getQuantityString(R.plurals.fw_characters, stats.characters, stats.characters),
+        res.getQuantityString(R.plurals.fw_minutes, stats.readingMinutes, stats.readingMinutes),
+    ).joinToString(" · ")
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(line, modifier = Modifier.weight(1f).testTag(STATS_TAG), color = c.textSecondary, style = MaterialTheme.typography.labelMedium)
+        IconButton(onClick = { aboutOpen = true }, modifier = Modifier.testTag("focus_stats_about")) {
+            Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.fw_about_title), modifier = Modifier.size(18.dp), tint = c.textSecondary)
+        }
+    }
+    if (aboutOpen) {
+        AlertDialog(
+            onDismissRequest = { aboutOpen = false },
+            containerColor = c.surfaceElevated,
+            title = { Text(stringResource(R.string.fw_about_title), color = c.textPrimary) },
+            text = { Text(stringResource(R.string.fw_about_body, TextStats.WORDS_PER_MINUTE), color = c.textPrimary) },
+            confirmButton = { TextButton(onClick = { aboutOpen = false }, colors = accentTextButtonColors()) { Text(stringResource(R.string.dialog_ok)) } },
+        )
+    }
+}
+
+/** The note's headings; choosing one moves to it. */
+@Composable
+private fun OutlineDialog(doc: RichDoc, onDismiss: () -> Unit, onJump: (Heading) -> Unit) {
+    val c = DropTheme.colors
+    val headings = remember(doc) { Outline.of(doc) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("focus_outline_dialog"),
+        containerColor = c.surfaceElevated,
+        title = { Text(stringResource(R.string.fw_outline), color = c.textPrimary) },
+        text = {
+            if (headings.isEmpty()) {
+                Text(stringResource(R.string.fw_outline_empty), color = c.textSecondary)
+            } else {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    headings.forEach { h ->
+                        TextButton(
+                            onClick = { onJump(h) },
+                            modifier = Modifier.fillMaxWidth().padding(start = ((h.level - 1) * 16).dp).testTag("outline-${h.line}"),
+                            colors = ButtonDefaults.textButtonColors(contentColor = c.textPrimary),
+                        ) {
+                            Text(
+                                h.text,
+                                modifier = Modifier.fillMaxWidth(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (h.level == 1) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, colors = accentTextButtonColors()) { Text(stringResource(R.string.dialog_close)) } },
+    )
+}
+
