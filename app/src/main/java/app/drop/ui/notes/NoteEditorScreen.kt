@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -78,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.data.Links
 import app.drop.data.Note
 import app.drop.data.Project
 import app.drop.data.ProjectItem
@@ -87,6 +91,7 @@ import app.drop.richtext.Heading
 import app.drop.richtext.Outline
 import app.drop.richtext.RichDoc
 import app.drop.richtext.TextStats
+import app.drop.ui.LinkActions
 import app.drop.ui.attach.AttachmentList
 import app.drop.ui.budget.NoteTotalsPanel
 import app.drop.ui.echo.RelatedNotesSection
@@ -325,6 +330,10 @@ fun NoteEditorScreen(
                 )
             }
             if (!focusMode) vm.noteId?.let { id -> MetadataSummary(editorApp.metadata, id, onOpen = { metaOpen = true }) }
+            if (!focusMode) vm.url?.let { url ->
+                Spacer(Modifier.padding(top = 12.dp))
+                LinkRow(url, snackbar)
+            }
             // Only a time still to come is shown; a reminder that already fired waits in Resurface.
             reminder?.takeIf { it.firedAt == null && !focusMode }?.let { ResurfaceTime.parse(it.localTime) }?.let { at ->
                 Spacer(Modifier.padding(top = 12.dp))
@@ -543,3 +552,32 @@ private fun OutlineDialog(doc: RichDoc, onDismiss: () -> Unit, onJump: (Heading)
     )
 }
 
+
+/** The note's web link: open it, or copy it. */
+@Composable
+private fun LinkRow(url: String, snackbar: SnackbarHostState) {
+    val c = DropTheme.colors
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val copied = stringResource(R.string.link_copied)
+    val noApp = stringResource(R.string.link_no_app)
+    val host = remember(url) { Links.host(url) }
+    Surface(shape = RoundedCornerShape(12.dp), color = c.surface, border = BorderStroke(1.dp, c.border), modifier = Modifier.testTag("link-row")) {
+        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(ActionIcons.Link, contentDescription = null, modifier = Modifier.size(18.dp), tint = c.textSecondary)
+            Spacer(Modifier.width(8.dp))
+            Text(host ?: url, modifier = Modifier.weight(1f), color = c.textPrimary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton(
+                onClick = { if (!LinkActions.open(context, url)) scope.launch { snackbar.showSnackbar(noApp) } },
+                colors = accentTextButtonColors(),
+                modifier = Modifier.testTag("link-open"),
+            ) { Text(stringResource(R.string.link_open)) }
+            IconButton(onClick = {
+                LinkActions.copy(context, url)
+                scope.launch { snackbar.showSnackbar(copied) }
+            }, modifier = Modifier.testTag("link-copy")) {
+                Icon(ActionIcons.Copy, contentDescription = stringResource(R.string.link_copy), modifier = Modifier.size(20.dp), tint = c.textSecondary)
+            }
+        }
+    }
+}

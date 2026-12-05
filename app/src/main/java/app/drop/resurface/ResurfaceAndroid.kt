@@ -52,7 +52,8 @@ class AndroidResurfaceNotifier(private val context: Context) : ResurfaceNotifier
         )
         val heading = context.getString(R.string.resurface_notification_title)
         // The lock screen shows only that something came back, never the note's text.
-        val public = NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_resurface).setContentTitle(heading).build()
+        val public = NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_resurface).setContentTitle(heading)
+            .setContentText(context.getString(R.string.resurface_notification_public)).build()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_resurface)
             .setContentTitle(heading)

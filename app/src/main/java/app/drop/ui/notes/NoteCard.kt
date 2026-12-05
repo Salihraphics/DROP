@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,12 +84,16 @@ fun NoteCard(
     onLongClick: (() -> Unit)? = null,
     onPinClick: (() -> Unit)? = null,
     selected: Boolean? = null,
+    /** When set, a link note gets a button that opens its page. */
+    onOpenLink: (() -> Unit)? = null,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     val c = DropTheme.colors
     val text = cardText(note)
     val done = note.isCompletedTask
     val emptyLabel = stringResource(R.string.note_empty)
+    val selectLabel = stringResource(R.string.bulk_select_action)
+    val host = note.url?.let { Links.host(it) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -100,7 +105,7 @@ fun NoteCard(
     ) {
         Row(
             Modifier
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = if (onLongClick != null) selectLabel else null)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -131,17 +136,20 @@ fun NoteCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                note.url?.let { url ->
-                    Links.host(url)?.let { host ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(ActionIcons.Link, contentDescription = null, tint = c.accentContent, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(host, style = MaterialTheme.typography.labelMedium, color = c.accentContent, fontWeight = FontWeight.Medium, maxLines = 1)
-                        }
+                if (host != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(ActionIcons.Link, contentDescription = null, tint = c.accentContent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(host, style = MaterialTheme.typography.labelMedium, color = c.accentContent, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
                 extra()
                 if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = c.textSecondary)
+            }
+            if (onOpenLink != null && host != null) {
+                IconButton(onClick = onOpenLink, modifier = Modifier.padding(start = 4.dp).size(40.dp).testTag("card-open-link")) {
+                    Icon(ActionIcons.OpenInNew, contentDescription = stringResource(R.string.link_open_host, host), modifier = Modifier.size(20.dp), tint = c.textSecondary)
+                }
             }
             if (showPin && note.pinned) {
                 Spacer(Modifier.width(8.dp))

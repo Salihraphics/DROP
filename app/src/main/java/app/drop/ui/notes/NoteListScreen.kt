@@ -78,6 +78,7 @@ import app.drop.data.Note
 import app.drop.meta.PropertyResult
 import app.drop.meta.PropertyType
 import app.drop.palette.CommandId
+import app.drop.ui.LinkActions
 import app.drop.ui.attach.formatDuration
 import app.drop.ui.attach.icon
 import app.drop.ui.icons.ActionIcons
@@ -130,6 +131,7 @@ fun NoteListScreen(
     var bulkProperty by rememberSaveable { mutableStateOf(false) }
     var bulkPropertyError by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    val noBrowser = stringResource(R.string.link_no_app)
     val scope = rememberCoroutineScope()
     // Which notes the open file picker is exporting; kept if Android recreates the screen meanwhile.
     var exportIds by rememberSaveable { mutableStateOf(longArrayOf()) }
@@ -291,6 +293,11 @@ fun NoteListScreen(
                         },
                         onLongClick = { vm.toggleSelected(note.id) },
                         onCompletedChange = { vm.setCompleted(note.id, it) },
+                        onOpenLink = note.url?.let { url ->
+                            {
+                                if (!LinkActions.open(context, url)) scope.launch { snackbar.showSnackbar(noBrowser) }
+                            }
+                        },
                     ) {
                         CardFooter(hit, s.attachments[note.id].orEmpty())
                     }

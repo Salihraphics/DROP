@@ -16,6 +16,7 @@ import app.drop.MainActivity
 import app.drop.R
 import app.drop.data.Note
 import app.drop.data.NoteFormat
+import app.drop.templates.BuiltInTemplates
 import app.drop.ui.templates.TEMPLATES_TAG
 import app.drop.ui.templates.TEMPLATE_NAME_TAG
 import app.drop.ui.templates.TEMPLATE_PREVIEW_TAG
@@ -85,6 +86,31 @@ class TemplatesUiTest {
         assertEquals(NoteFormat.MARKDOWN, note.format)
         assertFalse(note.title.contains("{{"))
         assertFalse(note.body.contains("{{"))
+    }
+
+    /** 1.0 brief: 0.9.0 crashed when any template was tapped. Every built-in one is previewed and used here. */
+    @Test
+    fun everyBuiltInTemplateCanBePreviewedAndUsed() {
+        openTemplates()
+        val templates = BuiltInTemplates.all(rule.activity.resources)
+        templates.forEach { t ->
+            waitForTag(TEMPLATES_TAG)
+            rule.onNodeWithTag(TEMPLATES_TAG).performScrollToNode(hasText(t.name))
+            rule.onNodeWithText(t.name).performClick()
+            settle()
+            rule.onNodeWithTag(TEMPLATE_PREVIEW_TAG).assertIsDisplayed()
+            rule.onNodeWithText(s(R.string.template_use)).performClick()
+            settle()
+            waitForTag("editor")
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            settle()
+        }
+        val notes = runBlocking { app.database.noteDao().allNotes() }
+        assertEquals(templates.size, notes.size)
+        notes.forEach { n ->
+            assertFalse(n.title, n.title.contains("{{"))
+            assertFalse(n.title, n.body.contains("{{date}}") || n.body.contains("{{time}}") || n.body.contains("{{title}}"))
+        }
     }
 
     @Test

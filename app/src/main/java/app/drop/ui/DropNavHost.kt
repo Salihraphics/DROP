@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -94,6 +93,7 @@ import app.drop.ui.templates.TemplateEditorViewModel
 import app.drop.ui.templates.TemplatesScreen
 import app.drop.ui.theme.DropSnackbarHost
 import app.drop.ui.theme.DropTheme
+import app.drop.ui.theme.TwoActionSnackbarVisuals
 import app.drop.ui.trash.TrashScreen
 import app.drop.ui.vault.VaultEditorScreen
 import app.drop.ui.vault.VaultEditorViewModel
@@ -298,7 +298,13 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                         val trashed = result.trashed ?: return@NoteEditorScreen
                         scope.launch {
                             val message = context.getString(if (trashed.wasEmpty) R.string.home_empty_note_moved_to_trash else R.string.home_moved_to_trash)
-                            val choice = snackbar.showSnackbar(message, actionLabel = context.getString(R.string.home_undo), duration = SnackbarDuration.Long)
+                            val visuals = TwoActionSnackbarVisuals(
+                                message,
+                                actionLabel = context.getString(R.string.home_undo),
+                                secondaryLabel = context.getString(R.string.home_view_trash),
+                                onSecondary = { nav.navigate(ROUTE_TRASH) },
+                            )
+                            val choice = snackbar.showSnackbar(visuals)
                             if (choice == SnackbarResult.ActionPerformed) app.database.noteDao().setDeletedAt(trashed.id, null)
                         }
                     })

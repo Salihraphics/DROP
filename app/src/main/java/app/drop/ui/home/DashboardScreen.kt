@@ -108,7 +108,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 /** What the Dashboard can open. */
@@ -435,9 +434,20 @@ internal fun TasksSection(s: DashboardState, actions: DashboardActions, onComple
                 color = c.textSecondary,
             )
         }
-        s.tasks.groupBy { it.whenDue }.toSortedMap().forEach { (whenDue, tasks) ->
-            GroupLabel(groupTitle(whenDue))
+        val groups = s.tasks.groupBy { it.whenDue }.toSortedMap()
+        // Undated tasks alone need no heading.
+        val grouped = groups.size > 1 || groups.keys.any { it != TaskWhen.None }
+        groups.forEach { (whenDue, tasks) ->
+            if (grouped) GroupLabel(groupTitle(whenDue))
             tasks.forEach { TaskRow(it, onOpen = actions.openNote, onComplete = onComplete) }
+        }
+        if (s.tasks.any { it.whenDue != TaskWhen.None }) {
+            Text(
+                stringResource(R.string.dashboard_times_note),
+                color = c.textSecondary,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(vertical = 6.dp).testTag("tasks-times-note"),
+            )
         }
         val done = s.daily.completedTasks
         if (done.isNotEmpty()) {
@@ -500,13 +510,14 @@ private fun TaskRow(task: DashboardTask, onOpen: (Long) -> Unit, onComplete: (Lo
         )
         Column(Modifier.weight(1f).offset(x = (-8).dp)) {
             Text(title, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            task.time?.let { time ->
-                val text = if (task.whenDue == TaskWhen.Today || task.whenDue == TaskWhen.Due && time.toLocalDate() == java.time.LocalDate.now()) {
-                    time.toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-                } else {
-                    time.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
-                }
-                Text(text, style = MaterialTheme.typography.bodySmall, color = if (task.whenDue == TaskWhen.Due) c.warning else c.textSecondary)
+            val context = LocalContext.current
+            val whenText = when (task.whenDue) {
+                TaskWhen.Due -> stringResource(R.string.dashboard_when_due)
+                TaskWhen.None -> null
+                else -> task.time?.let { formatResurfaceTime(context, it) }
+            }
+            if (whenText != null) {
+                Text(whenText, style = MaterialTheme.typography.bodySmall, color = if (task.whenDue == TaskWhen.Due) c.warning else c.textSecondary)
             }
         }
     }

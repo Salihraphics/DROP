@@ -208,6 +208,7 @@ fun VoiceScreen(
                         text = state.text,
                         partial = state.partial,
                         onStop = viewModel::stop,
+                        onCancel = viewModel::cancel,
                     )
                     is VoiceState.Recording -> Live(
                         title = stringResource(R.string.voice_recording),
@@ -216,6 +217,7 @@ fun VoiceScreen(
                         text = "",
                         partial = "",
                         onStop = viewModel::stop,
+                        onCancel = viewModel::cancel,
                     )
                     is VoiceState.ReviewText -> Review(onSave = { viewModel.save(context.getString(R.string.voice_note_title)) }, onDiscard = { confirmDiscard = true }, saveLabel = R.string.voice_save_note) {
                         OutlinedTextField(
@@ -381,7 +383,7 @@ private fun Setup(
 }
 
 @Composable
-private fun Live(title: String, startedAt: Long, level: Float, text: String, partial: String, onStop: () -> Unit) {
+private fun Live(title: String, startedAt: Long, level: Float, text: String, partial: String, onStop: () -> Unit, onCancel: () -> Unit) {
     val c = DropTheme.colors
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(startedAt) {
@@ -425,6 +427,11 @@ private fun Live(title: String, startedAt: Long, level: Float, text: String, par
     ) { Icon(ActionIcons.Stop, contentDescription = stringResource(R.string.voice_stop), modifier = Modifier.size(36.dp)) }
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.voice_stop), color = c.textPrimary, style = MaterialTheme.typography.labelLarge)
+    Spacer(Modifier.height(20.dp))
+    // Stops and throws away what was captured.
+    OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp).testTag("voice-cancel")) {
+        Text(stringResource(R.string.voice_cancel))
+    }
 }
 
 @Composable
