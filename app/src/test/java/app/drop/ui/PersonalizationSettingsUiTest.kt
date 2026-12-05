@@ -93,8 +93,12 @@ class PersonalizationSettingsUiTest {
     fun theIntroductionCanBeSeenAgain() {
         settle()
         openSettings()
-        // This version has no release notes, so there is nothing to show under "What's new".
-        rule.onAllNodesWithTag("show-whats-new").assertCountEquals(0)
+        // This version has release notes, so What's new can be opened again from Settings.
+        rule.onNodeWithTag("show-whats-new").performScrollTo().performClick()
+        settle()
+        waitForTag("whats-new-done")
+        rule.onNodeWithTag("whats-new-done").performScrollTo().performClick()
+        settle()
         rule.onNodeWithTag("show-intro").performScrollTo().performClick()
         settle()
         waitForTag(INTRO_TAG)
