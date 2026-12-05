@@ -30,6 +30,16 @@ sealed interface StartupScreen {
 object ReleaseNotesCatalog {
     val all: List<ReleaseNotes> = listOf(
         ReleaseNotes(
+            "1.0.0", R.string.whatsnew_100_headline,
+            listOf(
+                Highlight(R.string.whatsnew_100_backup_title, R.string.whatsnew_100_backup_body),
+                Highlight(R.string.whatsnew_100_review_title, R.string.whatsnew_100_review_body),
+                Highlight(R.string.whatsnew_100_money_title, R.string.whatsnew_100_money_body),
+                Highlight(R.string.whatsnew_100_scan_title, R.string.whatsnew_100_scan_body),
+                Highlight(R.string.whatsnew_100_fixes_title, R.string.whatsnew_100_fixes_body),
+            ),
+        ),
+        ReleaseNotes(
             "0.10.0", R.string.whatsnew_0100_headline,
             listOf(
                 Highlight(R.string.whatsnew_0100_fixes_title, R.string.whatsnew_0100_fixes_body),

@@ -67,6 +67,18 @@ class OnboardingPagesTest {
         assertNull(list[2].body)
     }
 
+    /** People updating get a What's new for the version they install, in English and Turkish. */
+    @Test
+    fun theVersionBeingBuiltHasReleaseNotes() {
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName!!
+        assertEquals("1.0.0", version)
+        val notes = ReleaseNotesCatalog.forVersion(version)!!
+        assertEquals(5, notes.highlights.size)
+        rule.runOnUiThread { rule.activity.setContent { DropTheme { WhatsNewCard(notes, onDismiss = {}) } } }
+        rule.onNodeWithText(context.getString(R.string.whatsnew_title, version)).assertExists()
+        notes.highlights.forEach { rule.onAllNodesWithText(context.getString(it.body)).assertCountEquals(1) }
+    }
+
     @Test
     fun whatsNewListsTheHighlights() {
         val notes = ReleaseNotesCatalog.forVersion("0.10.0")!!

@@ -12,7 +12,7 @@
     <string name="alias_same_as_title">That’s already the note’s title.</string>
     <string name="alias_shared">Also the name of: %1$s. A [[reference]] to it will ask which note you mean.</string>
     <string name="alias_too_many">A note can have up to %1$d aliases.</string>
-    <string name="app_name">DROP</string>
+    <string name="app_name" translatable="false">DROP</string>
     <string name="attachment_add">Add scan or file</string>
     <string name="attachment_audio_unplayable">This recording can’t be played</string>
     <string name="attachment_delete">Delete attachment</string>
@@ -232,7 +232,7 @@
     <string name="echo_how">How is this worked out?</string>
     <string name="echo_how_body">This suggestion has %1$s of %2$s possible points, shown as %3$d/100. Points come only from evidence in your notes: shared words (up to %4$s), the same project (%5$s), a connection on a canvas (%6$s) and a [[link]] (%7$s). Below %8$s points nothing is suggested; below %9$s it is shown as a possible match, because it rests on one kind of evidence. Everything is worked out on this phone.</string>
     <string name="echo_how_title">How ECHO scores a suggestion</string>
-    <string name="echo_name">ECHO</string>
+    <string name="echo_name" translatable="false">ECHO</string>
     <string name="echo_note_hint">Found by ECHO from shared words, projects and canvas connections.</string>
     <string name="echo_note_section">Related notes</string>
     <string name="echo_reason_canvas">Connected on the canvas “%1$s”</string>
@@ -922,6 +922,17 @@
     <string name="voice_support_unknown">Uses your phone’s on-device speech recognition. This Android version can’t confirm the language is installed; if it isn’t, DROP will tell you.</string>
     <string name="voice_title">Voice Dump</string>
     <string name="voice_transcribe_hint">Tap Start and speak. Pauses are fine; press Stop when you’re done. The audio itself isn’t kept.</string>
+    <string name="whatsnew_100_headline">DROP 1.0.0: ready for every day</string>
+    <string name="whatsnew_100_backup_title">Automatic backup</string>
+    <string name="whatsnew_100_backup_body">Choose a folder and DROP backs up your notes there every day or every week, keeping only the newest copies.</string>
+    <string name="whatsnew_100_review_title">Weekly review</string>
+    <string name="whatsnew_100_review_body">Once a week, go through open tasks and the week’s loose notes, and finish, file, trash or keep each one.</string>
+    <string name="whatsnew_100_money_title">Totals in your notes</string>
+    <string name="whatsnew_100_money_body">Lines with amounts are added up under the note, projects total their Amount, and a scanned receipt can offer its total.</string>
+    <string name="whatsnew_100_scan_title">Sharper scanning</string>
+    <string name="whatsnew_100_scan_body">Pages are found, straightened and read far more accurately, even in shadow or in columns.</string>
+    <string name="whatsnew_100_fixes_title">Exports and voice you can rely on</string>
+    <string name="whatsnew_100_fixes_body">Exported files are never empty, and Voice Dump tells you when it can’t transcribe and offers to record instead.</string>
     <string name="whatsnew_0100_canvas_body">Connect one card to many in one go, add text blocks, and give cards a shape and a colour.</string>
     <string name="whatsnew_0100_canvas_title">A richer Idea Canvas</string>
     <string name="whatsnew_0100_echo_body">Each suggestion says why it was found and how strong the match is. Weak matches are called possible, never certain.</string>

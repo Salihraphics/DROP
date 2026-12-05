@@ -178,7 +178,7 @@ object MarkdownImport {
     }
 
     private fun decodeText(bytes: ByteArray): String =
-        String(bytes, Charsets.UTF_8).removePrefix("﻿").replace("\r\n", "\n").replace('\r', '\n')
+        String(bytes, Charsets.UTF_8).removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
 
     fun parse(fileName: String, text: String): ImportCandidate {
         val fm = HashMap<String, Any>()

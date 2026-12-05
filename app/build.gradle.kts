@@ -25,8 +25,8 @@ android {
         applicationId = "app.drop"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.11.0-beta"
+        versionCode = 100
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -45,7 +45,8 @@ android {
             signingConfigs.findByName("drop")?.let { signingConfig = it }
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfigs.findByName("drop")?.let { signingConfig = it }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

@@ -19,6 +19,8 @@ class ExperienceGoldenTest {
         val cases = javaClass.classLoader!!.getResourceAsStream("experience-golden-0.10.0.jsonl")!!.bufferedReader(Charsets.UTF_8)
             .readLines().filter { it.isNotBlank() }.map { JSONObject(it) }
         assertEquals(3000, cases.size)
+        // The recording knew 0.10.0's release notes; later versions' notes are new.
+        val catalogOf010 = { v: String -> ReleaseNotesCatalog.forVersion(v)?.takeIf { compareVersions(it.version, "0.10.0")!! <= 0 } }
         cases.forEachIndexed { i, c ->
             fun str(k: String) = if (c.isNull(k)) null else c.getString(k)
             val flags = c.getJSONArray("flags").let { a -> (0 until 8).map { if (a.isNull(it)) null else a.getBoolean(it) } }
@@ -38,7 +40,7 @@ class ExperienceGoldenTest {
             val va = c.getString("va")
             val vb = str("vb")
             assertEquals("case $i compare", if (c.isNull("cmp")) null else c.getInt("cmp"), compareVersions(va, vb ?: "0.10.0"))
-            val screen = when (val s = startupScreen(c.getBoolean("onb"), vb, va)) {
+            val screen = when (val s = startupScreen(c.getBoolean("onb"), vb, va, catalogOf010)) {
                 is StartupScreen.WhatsNew -> "whatsnew:" + s.notes.version
                 StartupScreen.Onboarding -> "onboarding"
                 StartupScreen.None -> "none"

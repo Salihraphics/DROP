@@ -920,6 +920,17 @@
     <string name="voice_support_unknown">Telefonunun cihaz üzerindeki konuşma tanımasını kullanır. Bu Android sürümü dilin yüklü olduğunu doğrulayamıyor; yüklü değilse DROP sana söyler.</string>
     <string name="voice_title">Sesli Not</string>
     <string name="voice_transcribe_hint">Başla’ya dokun ve konuş. Duraklamalar sorun değil; bitince Durdur’a bas. Ses kaydının kendisi saklanmaz.</string>
+    <string name="whatsnew_100_headline">DROP 1.0.0: her gün için hazır</string>
+    <string name="whatsnew_100_backup_title">Otomatik yedek</string>
+    <string name="whatsnew_100_backup_body">Bir klasör seç; DROP notlarını her gün ya da her hafta oraya yedekler ve yalnızca en yeni kopyaları tutar.</string>
+    <string name="whatsnew_100_review_title">Haftalık gözden geçirme</string>
+    <string name="whatsnew_100_review_body">Haftada bir, açık görevlerin ve haftanın dağınık notlarının üzerinden geç; her birini bitir, projeye ekle, çöpe at ya da tut.</string>
+    <string name="whatsnew_100_money_title">Notlarında toplamlar</string>
+    <string name="whatsnew_100_money_body">Tutar yazan satırlar notun altında toplanır, projeler tutarlarını toplar, taranan bir fiş de toplamını önerebilir.</string>
+    <string name="whatsnew_100_scan_title">Daha net tarama</string>
+    <string name="whatsnew_100_scan_body">Sayfalar bulunur, düzeltilir ve gölgede ya da sütunlarda bile çok daha doğru okunur.</string>
+    <string name="whatsnew_100_fixes_title">Güvenilir dışa aktarma ve ses</string>
+    <string name="whatsnew_100_fixes_body">Dışa aktarılan dosyalar artık boş kalmıyor; Sesli Not yazıya dökemediğinde bunu söyler ve kaydetmeyi önerir.</string>
     <string name="whatsnew_0100_canvas_body">Bir kartı tek seferde birçok karta bağla, metin blokları ekle, kartlara biçim ve renk ver.</string>
     <string name="whatsnew_0100_canvas_title">Daha zengin Fikir Tuvali</string>
     <string name="whatsnew_0100_echo_body">Her öneri neden bulunduğunu ve eşleşmenin ne kadar güçlü olduğunu söyler. Zayıf eşleşmeler kesin değil, olası diye gösterilir.</string>
