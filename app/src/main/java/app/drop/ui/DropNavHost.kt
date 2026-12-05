@@ -275,6 +275,7 @@ fun DropNavHost(startAction: StartAction?, onStartActionHandled: () -> Unit) {
                         startSearch = pendingSearch,
                         onSearchConsumed = { handle[KEY_PENDING_SEARCH] = false },
                         dueReminders = dueReminders,
+                        onOpenAttachment = { nav.navigate("attachment/$it") },
                         onOpenResurface = { nav.navigate(RESURFACE_TAG) },
                     )
                 }

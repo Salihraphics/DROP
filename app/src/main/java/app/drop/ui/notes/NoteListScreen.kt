@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,18 +61,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.drop.DropApplication
 import app.drop.R
+import app.drop.data.AttachmentKind
+import app.drop.data.AttachmentSummary
 import app.drop.data.Note
 import app.drop.meta.PropertyResult
 import app.drop.meta.PropertyType
 import app.drop.palette.CommandId
+import app.drop.ui.attach.formatDuration
+import app.drop.ui.attach.icon
 import app.drop.ui.icons.ActionIcons
 import app.drop.ui.icons.PinIcons
 import app.drop.ui.palette.CommandPalette
@@ -102,6 +112,8 @@ fun NoteListScreen(
     /** How many resurfaced notes wait; a banner leads to [onOpenResurface]. */
     dueReminders: Int = 0,
     onOpenResurface: () -> Unit = {},
+    /** A match in scanned text opens the attachment it was read from. */
+    onOpenAttachment: (Long) -> Unit = {},
     vm: NoteListViewModel = viewModel(factory = NoteListViewModel.Factory),
 ) {
     val c = DropTheme.colors
@@ -270,14 +282,17 @@ fun NoteListScreen(
                         meta = formatter.format(note.updatedAt),
                         query = s.query,
                         selected = if (selecting) note.id in selection else null,
-                        onClick = { if (selecting) vm.toggleSelected(note.id) else onOpen(note.id) },
+                        onClick = {
+                            when {
+                                selecting -> vm.toggleSelected(note.id)
+                                hit != null -> onOpenAttachment(hit.attachmentId)
+                                else -> onOpen(note.id)
+                            }
+                        },
                         onLongClick = { vm.toggleSelected(note.id) },
                         onCompletedChange = { vm.setCompleted(note.id, it) },
                     ) {
-                        if (hit != null) {
-                            Text(stringResource(R.string.search_in_scanned_text), style = MaterialTheme.typography.labelSmall, color = c.accentContent)
-                            Text(highlighted(hit.snippet.text, s.query), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 2)
-                        }
+                        CardFooter(hit, s.attachments[note.id].orEmpty())
                     }
                 }
                 if (s.pinned.isNotEmpty()) {
@@ -467,4 +482,48 @@ internal fun HomeTopBar(
             actionIconContentColor = c.textSecondary,
         ),
     )
+}
+
+/** Under a card: the scanned text that matched the search, or else up to three attachments. */
+@Composable
+private fun CardFooter(hit: OcrHit?, attachments: List<AttachmentSummary>) {
+    val c = DropTheme.colors
+    if (hit != null) {
+        val highlight = SpanStyle(color = c.onAccent, fontWeight = FontWeight.SemiBold, background = c.accent)
+        Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("ocr-hit"), shape = RoundedCornerShape(10.dp), color = c.accentSubtle) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ActionIcons.Document, contentDescription = null, modifier = Modifier.size(14.dp), tint = c.textSecondary)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.search_in_scanned_text), color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
+                }
+                Spacer(Modifier.height(2.dp))
+                val text = remember(hit) {
+                    buildAnnotatedString {
+                        append(hit.snippet.text)
+                        hit.snippet.highlights.forEach { addStyle(highlight, it.first, it.last + 1) }
+                    }
+                }
+                Text(text, color = c.textPrimary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+    if (attachments.isEmpty()) return
+    Row(Modifier.padding(bottom = 12.dp).testTag("card-attachments"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        attachments.take(3).forEach { a ->
+            val kind = AttachmentKind.of(a.kind)
+            val label = when (kind) {
+                AttachmentKind.Audio -> formatDuration(a.durationMs ?: 0L)
+                AttachmentKind.Pdf -> a.pageCount?.let { pluralStringResource(R.plurals.paper_pages, it, it) } ?: stringResource(R.string.attachment_kind_pdf)
+                else -> stringResource(R.string.attachment_kind_image)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(kind.icon(), contentDescription = null, modifier = Modifier.size(14.dp), tint = c.textSecondary)
+                Spacer(Modifier.width(4.dp))
+                Text(label, color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (attachments.size > 3) Text("+${attachments.size - 3}", color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
+    }
 }
